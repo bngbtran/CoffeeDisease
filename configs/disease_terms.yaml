@@ -1,0 +1,17 @@
+# Mapping between model labels, dataset folder names and Vietnamese terms used in the knowledge base.
+# Entries marked "verify" must be confirmed against official Vietnamese documents before use.
+healthy:
+  dataset_names: [Healthy]
+  vi: "Lá khoẻ"
+rust:
+  dataset_names: ["Leaf rust", rust]
+  vi: "Bệnh gỉ sắt"
+cercospora:
+  dataset_names: [Cerscospora]
+  vi: "Bệnh đốm mắt cua"
+miner:
+  dataset_names: [Miner, miner]
+  vi: "verify"
+phoma:
+  dataset_names: [Phoma, phoma]
+  vi: "verify"
