@@ -1,0 +1,14 @@
+# Dataset images (2.1 GB) are not stored in git - see dataset/README.md
+dataset/**/*.jpg
+dataset/**/*.jpeg
+dataset/**/*.png
+dataset/**/*.JPG
+dataset/**/*.JPEG
+dataset/**/*.PNG
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
