@@ -1,0 +1,326 @@
+openapi: 3.1.0
+info:
+  title: CoffeeDoc API
+  version: 0.1.0
+  description: |
+    API gateway của CoffeeDoc: chẩn đoán bệnh lá cà phê và tư vấn tiếng Việt có trích nguồn.
+    Contract v1 (Task #9). FastAPI sẽ sinh OpenAPI từ code; file này là bản thiết kế để các module làm song song.
+    Mọi thay đổi contract phải cập nhật file này và docs/design/06-api-contract.md trước khi code.
+servers:
+  - url: http://localhost:8000
+    description: Local docker-compose
+tags:
+  - name: inference
+  - name: feedback
+  - name: ops
+paths:
+  /diagnose:
+    post:
+      tags: [inference]
+      summary: Chẩn đoán từ ảnh lá và tư vấn
+      operationId: diagnose
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: Ảnh JPEG/PNG, tối đa 10 MB
+                question:
+                  type: string
+                  maxLength: 1000
+                  description: Câu hỏi kèm theo (tuỳ chọn)
+                session_id:
+                  type: string
+                  description: ID phiên; bỏ trống để tạo phiên mới
+                include_heatmap:
+                  type: boolean
+                  default: true
+      responses:
+        "200":
+          description: Kết quả chẩn đoán và tư vấn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiagnoseResponse"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMedia"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /chat:
+    post:
+      tags: [inference]
+      summary: Hỏi đáp bằng chữ (có hoặc không có chẩn đoán trước trong phiên)
+      operationId: chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: Câu trả lời
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisoryResponse"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /feedback:
+    post:
+      tags: [feedback]
+      summary: Gửi đánh giá 👍/👎 cho một câu trả lời
+      operationId: feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackRequest"
+      responses:
+        "204":
+          description: Đã ghi nhận
+        "404":
+          description: Không tìm thấy trace_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /health:
+    get:
+      tags: [ops]
+      summary: Trạng thái từng thành phần
+      operationId: health
+      responses:
+        "200":
+          description: Tất cả thành phần bắt buộc hoạt động
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Có thành phần bắt buộc bị lỗi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /metrics:
+    get:
+      tags: [ops]
+      summary: Prometheus metrics
+      operationId: metrics
+      responses:
+        "200":
+          description: Định dạng text exposition của Prometheus
+          content:
+            text/plain:
+              schema:
+                type: string
+components:
+  schemas:
+    DiseaseLabel:
+      type: string
+      enum: [healthy, rust, miner, phoma, cercospora, unknown]
+    Route:
+      type: string
+      enum: [symptom, treatment, general, out_of_scope]
+    LabelScore:
+      type: object
+      required: [label, score]
+      properties:
+        label:
+          $ref: "#/components/schemas/DiseaseLabel"
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+    DiseasePrediction:
+      type: object
+      required: [label, label_vi, confidence, top_k, is_ood, model_version]
+      properties:
+        label:
+          $ref: "#/components/schemas/DiseaseLabel"
+        label_vi:
+          type: string
+          description: Thuật ngữ tiếng Việt theo configs/disease_terms.yaml
+          examples: ["Bệnh gỉ sắt"]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Xác suất sau calibration của nhãn cao nhất
+        top_k:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/LabelScore"
+        is_ood:
+          type: boolean
+          description: true nếu ảnh không phải lá cà phê hoặc chất lượng quá kém
+        heatmap_png:
+          type: [string, "null"]
+          contentEncoding: base64
+          description: Ảnh Grad-CAM PNG mã hoá base64
+        model_version:
+          type: string
+          examples: ["coffee-leaf-clf/3"]
+    Citation:
+      type: object
+      required: [id, title, source]
+      properties:
+        id:
+          type: integer
+          description: Số thứ tự dùng trong câu trả lời, VD [1]
+        title:
+          type: string
+        source:
+          type: string
+          description: Tên tổ chức / văn bản
+        url:
+          type: [string, "null"]
+        page:
+          type: [integer, "null"]
+    AdvisoryResponse:
+      type: object
+      required: [session_id, trace_id, route, answer, citations, violations, needs_clarification]
+      properties:
+        session_id:
+          type: string
+        trace_id:
+          type: string
+          description: Dùng cho /feedback và tra cứu trên Langfuse
+        route:
+          $ref: "#/components/schemas/Route"
+        answer:
+          type: string
+          description: Markdown tiếng Việt, có đánh dấu nguồn [n]
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Citation"
+        violations:
+          type: array
+          items:
+            type: string
+          description: Tên thuốc / hoạt chất bị pesticide checker loại bỏ
+        needs_clarification:
+          type: boolean
+          description: true khi trợ lý đang hỏi thêm triệu chứng
+        disclaimer:
+          type: [string, "null"]
+    DiagnoseResponse:
+      allOf:
+        - $ref: "#/components/schemas/AdvisoryResponse"
+        - type: object
+          required: [prediction]
+          properties:
+            prediction:
+              $ref: "#/components/schemas/DiseasePrediction"
+    ChatRequest:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        session_id:
+          type: string
+    FeedbackRequest:
+      type: object
+      required: [trace_id, score]
+      properties:
+        trace_id:
+          type: string
+        score:
+          type: integer
+          enum: [0, 1]
+          description: 1 = 👍 hữu ích, 0 = 👎 không hữu ích
+        comment:
+          type: string
+          maxLength: 1000
+    ComponentStatus:
+      type: string
+      enum: [ok, degraded, down]
+    HealthResponse:
+      type: object
+      required: [status, components]
+      properties:
+        status:
+          $ref: "#/components/schemas/ComponentStatus"
+        components:
+          type: object
+          properties:
+            vision:
+              $ref: "#/components/schemas/ComponentStatus"
+            advisory:
+              $ref: "#/components/schemas/ComponentStatus"
+            llm:
+              $ref: "#/components/schemas/ComponentStatus"
+            vector_db:
+              $ref: "#/components/schemas/ComponentStatus"
+            database:
+              $ref: "#/components/schemas/ComponentStatus"
+        version:
+          type: string
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [image_too_large]
+        message:
+          type: string
+          description: Thông báo tiếng Việt hiển thị được cho người dùng
+        trace_id:
+          type: [string, "null"]
+  responses:
+    PayloadTooLarge:
+      description: Ảnh vượt quá 10 MB
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UnsupportedMedia:
+      description: Định dạng ảnh không hỗ trợ (chỉ JPEG/PNG)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: Dữ liệu đầu vào không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    RateLimited:
+      description: Vượt giới hạn số câu hỏi của phiên
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ServiceUnavailable:
+      description: Vision hoặc LLM không phản hồi và không có fallback
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

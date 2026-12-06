@@ -36,5 +36,6 @@ uv run pytest
 ## Contributing
 
 - Technical direction (architecture, interfaces, stack): [docs/technical-direction.md](docs/technical-direction.md)
+- Requirements & design (persona, goals, architecture, API, LangGraph): [docs/design/](docs/design/README.md)
 - Branch (`dev`), commit messages, dev setup: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Done criteria: [docs/definition-of-done.md](docs/definition-of-done.md)

@@ -72,26 +72,30 @@ Bảng chính thức đặt tại `configs/disease_terms.yaml`; Advisory dùng b
 
 | Endpoint | Input | Output |
 |---|---|---|
-| `POST /diagnose` | ảnh (multipart) + `question` tuỳ chọn + `session_id` | `DiseasePrediction` + `answer` + `citations` + `route` + `trace_id` |
-| `POST /chat` | `question` + `session_id` | `answer` + `citations` + `route` + `trace_id` |
+| `POST /diagnose` | ảnh (multipart) + `question` tuỳ chọn + `session_id` | `DiagnoseResponse` = `prediction` + `answer` + `citations` + `route` + `violations` + `needs_clarification` + `trace_id` |
+| `POST /chat` | `question` + `session_id` | `AdvisoryResponse` (như trên, không có `prediction`) |
 | `POST /feedback` | `trace_id` + `score` (0/1) + `comment` | 204 |
 | `GET /health` | – | trạng thái từng service |
 | `GET /metrics` | – | Prometheus metrics |
+
+Contract đầy đủ: [docs/api/openapi.yaml](api/openapi.yaml) và [docs/design/06-api-contract.md](design/06-api-contract.md).
 
 ### 3.4. State của LangGraph
 
 ```python
 class AdvisoryState(TypedDict):
-    messages: list            # lịch sử chat
+    messages: Annotated[list[BaseMessage], add_messages]
     vision_result: DiseasePrediction | None
-    route: Literal["symptom", "treatment", "general", "out_of_scope"]
+    route: Literal["symptom", "treatment", "general", "out_of_scope"] | None
+    needs_clarification: bool
     context: list[Document]   # chunk truy xuất được, kèm nguồn + trang
     answer: str
-    citations: list[str]
+    citations: list[Citation]
     violations: list[str]     # thuốc bị pesticide checker chặn
+    prompt_version: str
 ```
 
-Luồng: `router` → (`retrieval` → `answer` → `pesticide_check`) hoặc `out_of_scope` → END. Checkpointer `MemorySaver` theo `session_id`.
+Luồng: `vision_gate` → (`retake` | `clarify` | `router`); `router` → `out_of_scope` hoặc `retrieval` → (`no_document` | `answer` → `citation_check` → `pesticide_check`) → END. Checkpointer `MemorySaver` theo `session_id`. Chi tiết: [docs/design/07-advisory-langgraph.md](design/07-advisory-langgraph.md).
 
 ## 4. Dữ liệu
 
