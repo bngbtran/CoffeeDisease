@@ -12,3 +12,19 @@ __pycache__/
 .venv/
 venv/
 .env
+.venv*/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Archives / large artifacts (use DVC or Google Drive)
+*.rar
+*.zip
+*.7z
+mlruns/
+*.pt
+*.onnx
