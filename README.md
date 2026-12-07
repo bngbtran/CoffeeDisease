@@ -2,7 +2,7 @@
 
 Coffee leaf disease classification + Vietnamese advisory assistant for coffee farmers (DDM501 – AI in DevOps, DataOps, MLOps final project).
 
-Upload a coffee leaf photo → the **Vision** module predicts the disease (Healthy, Rust, Miner, Phoma, Cercospora) with confidence and Grad-CAM → the **Advisory** assistant (LangGraph: router → retrieval → answer → pesticide checker) explains symptoms, causes and treatment in plain Vietnamese, cites its sources, and only recommends pesticides on the permitted list.
+Upload a coffee leaf photo → the **Vision** module predicts the disease (Healthy, Rust, Miner, Phoma, Cercospora) with confidence and a CAM heatmap → the **Advisory** assistant (LangGraph: router → retrieval → answer → pesticide checker) explains symptoms, causes and treatment in plain Vietnamese, cites its sources, and only recommends pesticides on the permitted list.
 
 ## Repository layout
 
@@ -12,7 +12,7 @@ src/
   vision/      classifier training, evaluation, inference, gRPC service
   advisory/    LangGraph assistant, knowledge base, pesticide checker
   api/         FastAPI gateway (/diagnose, /chat, /feedback, /health)
-ui/            Gradio interface
+ui/static/     web UI (static HTML/JS served by the API)
 pipelines/     Airflow DAGs
 infra/         Dockerfiles, docker-compose, monitoring config
 configs/       YAML configs (no secrets)
@@ -25,17 +25,23 @@ dataset/       data (images not in git, see dataset/README.md)
 
 ## Quick start
 
+Run everything in the team's conda environment `msa` (Python 3.12).
+
 ```bash
-pip install uv
-uv sync                       # base + dev dependencies
-uv sync --extra vision        # add the extras for the module you work on: data | vision | advisory | api | ui
-uv run pre-commit install --install-hooks && uv run pre-commit install --hook-type commit-msg
-uv run pytest
+conda activate msa
+make train        # train the vision model on dataset/ (CPU, ~1 h) -> models/vision/
+make serve-api    # API + web UI on http://localhost:8000
+pytest            # tests
 ```
+
+Web UI tabs: diagnose (photo → disease + heatmap + chat with citations), history, disease library, usage dashboard.
+
+Docker: `docker compose up --build` (api + vision gRPC). Hosting (Supabase Postgres + Render): [docs/deploy.md](docs/deploy.md). Details, design deviations and known limits: [docs/mvp.md](docs/mvp.md). Model results: [docs/model-card.md](docs/model-card.md).
 
 ## Contributing
 
 - Technical direction (architecture, interfaces, stack): [docs/technical-direction.md](docs/technical-direction.md)
 - Requirements & design (persona, goals, architecture, API, LangGraph): [docs/design/](docs/design/README.md)
 - Branch (`dev`), commit messages, dev setup: [CONTRIBUTING.md](CONTRIBUTING.md)
+- MVP how-to and limits: [docs/mvp.md](docs/mvp.md)
 - Done criteria: [docs/definition-of-done.md](docs/definition-of-done.md)

@@ -1,4 +1,4 @@
-.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock
+.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock proto train serve-vision serve-api serve up down benchmark model-card
 
 help:  ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -45,3 +45,33 @@ data-lock:  ## Mark dataset files read-only
 
 data-unlock:  ## Remove the read-only flag from dataset files
 	uv run python -m data.provenance unlock
+
+# ---------------------------------------------------------------- MVP (runs with the active conda env, e.g. msa)
+PY ?= python
+RUN = PYTHONPATH=src $(PY)
+
+proto:  ## Regenerate gRPC stubs from protos/vision.proto
+	$(PY) scripts/gen_proto.py
+
+train:  ## Train the vision model (MLflow -> mlflow.db, artifacts -> models/vision)
+	$(RUN) -m vision.train
+
+benchmark:  ## Latency, abstention and OOD checks of the exported model -> reports/vision/benchmark.json
+	$(RUN) scripts/benchmark_vision.py
+
+model-card:  ## Regenerate docs/model-card.md from model_meta.json + benchmark.json
+	$(PY) scripts/model_card.py
+
+serve-vision:  ## Run the vision gRPC service on :50051
+	$(RUN) -m vision.server
+
+serve-api:  ## Run the API + web UI on http://localhost:8000 (in-process vision if VISION_GRPC_ADDR is empty)
+	$(RUN) -m uvicorn api.main:app --host 0.0.0.0 --port 8000
+
+serve: serve-api  ## Alias for serve-api
+
+up:  ## docker compose: api + vision
+	docker compose up --build -d
+
+down:  ## Stop the docker compose stack
+	docker compose down

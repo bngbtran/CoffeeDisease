@@ -127,6 +127,8 @@ Luồng: `vision_gate` → (`retake` | `clarify` | `router`); `router` → `out_
 | LLM observability | Langfuse self-hosted | Kỹ năng Lab 4 |
 | Code quality | ruff, black, mypy, pytest + coverage, pre-commit | Syllabus Session 7 |
 
+> Bản MVP (nhánh `tranbnb/mvp`) tạm thay một số lựa chọn trên (TF-IDF thay Chroma/bge-m3, UI HTML tĩnh thay Gradio, LLM tuỳ chọn). Chi tiết và lý do: [mvp.md §3](mvp.md#3-khác-với-hướng-kỹ-thuật-ban-đầu-và-lý-do).
+
 ## 6. Cấu hình và bí mật
 
 - Tham số (ngưỡng cleaning, hyperparameter, prompt, URL service) → `configs/*.yaml`.

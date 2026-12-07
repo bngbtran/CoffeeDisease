@@ -13,6 +13,8 @@ tags:
   - name: inference
   - name: feedback
   - name: ops
+  - name: history
+  - name: knowledge
 paths:
   /diagnose:
     post:
@@ -134,6 +136,134 @@ paths:
             text/plain:
               schema:
                 type: string
+  /history/{session_id}:
+    get:
+      tags: [history]
+      summary: Lịch sử hội thoại của một phiên (MVP)
+      description: session_id ngẫu nhiên đóng vai trò khoá truy cập. Ảnh và heatmap không được lưu.
+      operationId: history
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Các lượt hỏi đáp theo thứ tự thời gian (phiên không tồn tại → danh sách rỗng)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id, messages]
+                properties:
+                  session_id: { type: string }
+                  messages:
+                    type: array
+                    items:
+                      type: object
+                      required: [role, content, created_at]
+                      properties:
+                        role: { type: string, enum: [user, assistant] }
+                        content: { type: string }
+                        trace_id: { type: [string, "null"] }
+                        created_at: { type: string, format: date-time }
+                        route: { $ref: "#/components/schemas/Route" }
+                        citations:
+                          type: array
+                          items: { $ref: "#/components/schemas/Citation" }
+                        disclaimer: { type: [string, "null"] }
+                        prediction:
+                          description: Kết quả Vision của lượt chẩn đoán (heatmap_png luôn null)
+                          type: [object, "null"]
+  /stats:
+    get:
+      tags: [ops]
+      summary: Số liệu tổng hợp cho dashboard (MVP)
+      operationId: stats
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 90, default: 14 }
+        - name: X-Admin-Token
+          in: header
+          required: false
+          description: Bắt buộc khi server đặt ADMIN_TOKEN
+          schema: { type: string }
+      responses:
+        "200":
+          description: Tổng hợp theo khoảng thời gian
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days: { type: integer }
+                  backend: { type: string, examples: [postgresql] }
+                  total_requests: { type: integer }
+                  sessions: { type: integer }
+                  diagnoses: { type: integer }
+                  chats: { type: integer }
+                  by_label: { type: object, additionalProperties: { type: integer } }
+                  by_route: { type: object, additionalProperties: { type: integer } }
+                  by_day:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date: { type: string, format: date }
+                        diagnose: { type: integer }
+                        chat: { type: integer }
+                  unknown_rate: { type: number }
+                  ood_rate: { type: number }
+                  mean_confidence: { type: [number, "null"] }
+                  latency_ms:
+                    type: object
+                    properties:
+                      p50: { type: [number, "null"] }
+                      p95: { type: [number, "null"] }
+                  violations: { type: integer }
+                  feedback:
+                    type: object
+                    properties:
+                      count: { type: integer }
+                      helpful_rate: { type: [number, "null"] }
+        "401":
+          description: Thiếu hoặc sai X-Admin-Token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /knowledge:
+    get:
+      tags: [knowledge]
+      summary: Tài liệu knowledge base theo từng bài (trang Thư viện bệnh)
+      operationId: knowledge
+      responses:
+        "200":
+          description: Danh sách tài liệu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        doc_id: { type: string }
+                        title: { type: string }
+                        disease: { type: string }
+                        status: { type: string, examples: [draft-unverified] }
+                        source: { type: string }
+                        url: { type: [string, "null"] }
+                        sections:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              section: { type: string }
+                              text: { type: string }
 components:
   schemas:
     DiseaseLabel:
@@ -313,7 +443,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     RateLimited:
-      description: Vượt giới hạn số câu hỏi của phiên
+      description: Vượt giới hạn số request mỗi phút của một IP
       content:
         application/json:
           schema:

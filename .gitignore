@@ -35,3 +35,10 @@ reports/**/*.csv.gz
 # Raw sources and temporary build output
 raw/
 dataset_build/
+
+# Trained models (tracked in MLflow / shared separately)
+models/
+mlflow.db
+
+# Local API database
+data/*.db

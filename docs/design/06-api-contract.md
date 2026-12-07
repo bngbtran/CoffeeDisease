@@ -13,6 +13,9 @@ Bản đầy đủ: [docs/api/openapi.yaml](../api/openapi.yaml) (OpenAPI 3.1). 
 | `POST /feedback` | JSON `FeedbackRequest`: `trace_id`, `score` (0/1), `comment?` | 204 | 404, 422 |
 | `GET /health` | – | `HealthResponse` (200 hoặc 503) | – |
 | `GET /metrics` | – | Prometheus text | – |
+| `GET /history/{session_id}` | – | Lịch sử hội thoại của phiên (MVP) | – |
+| `GET /stats?days=14` | header `X-Admin-Token` nếu server đặt `ADMIN_TOKEN` | Số liệu dashboard (MVP) | 401 |
+| `GET /knowledge` | – | Tài liệu KB theo bài (Thư viện bệnh, MVP) | – |
 
 ## 6.2. Schema chung
 

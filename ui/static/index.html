@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2f6b3a">
+  <title>CoffeeDoc – Chẩn đoán bệnh lá cà phê</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#diagnose">🌿 <strong>CoffeeDoc</strong></a>
+    <nav id="nav">
+      <a href="#diagnose" data-tab="diagnose">Chẩn đoán</a>
+      <a href="#history" data-tab="history">Lịch sử</a>
+      <a href="#library" data-tab="library">Thư viện bệnh</a>
+      <a href="#stats" data-tab="stats">Thống kê</a>
+    </nav>
+    <span id="health" class="chip" title="Trạng thái hệ thống">…</span>
+  </header>
+
+  <!-- ============================ Chẩn đoán ============================ -->
+  <main id="tab-diagnose" class="tab">
+    <div class="grid-2">
+      <section class="card" id="input-card">
+        <h2>1. Ảnh lá cà phê</h2>
+        <label class="upload" for="image" id="dropzone">
+          <input type="file" id="image" accept="image/jpeg,image/png">
+          <img id="preview" alt="Ảnh đã chọn" hidden>
+          <span id="upload-hint">📷 Chạm để chụp / chọn ảnh, hoặc kéo thả vào đây<br><small>JPEG/PNG, tối đa 10 MB</small></span>
+        </label>
+        <textarea id="question" rows="2" maxlength="1000" placeholder="Câu hỏi kèm theo (tuỳ chọn), VD: Lá có đốm vàng, xử lý sao?"></textarea>
+        <div class="row">
+          <button id="diagnose" class="primary" disabled>🔍 Chẩn đoán</button>
+          <button id="reset" class="ghost" title="Bắt đầu hội thoại mới">＋ Phiên mới</button>
+        </div>
+        <details class="tips">
+          <summary>Mẹo chụp ảnh để kết quả chính xác</summary>
+          <ul>
+            <li>Chụp <b>một lá</b>, cận cảnh, lá chiếm phần lớn khung hình.</li>
+            <li>Đủ sáng, tránh nắng gắt và bóng đổ.</li>
+            <li>Gỉ sắt thường thấy rõ ở <b>mặt dưới lá</b> – hãy chụp mặt dưới.</li>
+          </ul>
+        </details>
+
+        <div id="result" hidden>
+          <h2>2. Kết quả</h2>
+          <div class="result">
+            <div class="result-main">
+              <div id="label" class="label"></div>
+              <div class="bar" role="meter" aria-label="Độ tin cậy" aria-valuemin="0" aria-valuemax="100"><div id="bar-fill"></div></div>
+              <div id="confidence" class="muted"></div>
+              <ul id="topk" class="topk"></ul>
+              <div id="model" class="muted small"></div>
+            </div>
+            <figure id="heatmap-box" hidden>
+              <img id="heatmap" alt="Vùng ảnh model chú ý (heatmap)">
+              <figcaption class="muted small">Vùng đỏ = nơi model chú ý</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="card chat-card">
+        <div class="chat-head">
+          <h2>Tư vấn</h2>
+          <span id="session-label" class="muted small"></span>
+        </div>
+        <div id="messages" aria-live="polite"></div>
+        <form id="chat-form" class="row">
+          <input id="chat-input" type="text" maxlength="1000" placeholder="Hỏi tiếp, VD: phun thuốc gì? bón phân thế nào?" autocomplete="off" aria-label="Câu hỏi">
+          <button class="primary" type="submit">Gửi</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============================ Lịch sử ============================ -->
+  <main id="tab-history" class="tab" hidden>
+    <section class="card">
+      <div class="chat-head">
+        <h2>Lịch sử chẩn đoán</h2>
+        <button id="history-clear" class="ghost small-btn">Xoá danh sách trên máy này</button>
+      </div>
+      <p class="muted small">Các phiên đã dùng trên trình duyệt này. Nội dung hội thoại lưu trên máy chủ theo mã phiên; ảnh và heatmap không được lưu.</p>
+      <ul id="history-list" class="history-list"></ul>
+      <p id="history-empty" class="muted">Chưa có phiên nào.</p>
+    </section>
+  </main>
+
+  <!-- ============================ Thư viện ============================ -->
+  <main id="tab-library" class="tab" hidden>
+    <section class="card">
+      <h2>Thư viện bệnh lá cà phê</h2>
+      <p class="muted small">Nội dung lấy từ knowledge base của trợ lý tư vấn. <span class="badge">chưa kiểm chứng</span> = bản nháp, cần đối chiếu tài liệu chính thống.</p>
+      <div id="library" class="library"><p class="no-data">Đang tải…</p></div>
+    </section>
+  </main>
+
+  <!-- ============================ Thống kê ============================ -->
+  <main id="tab-stats" class="tab" hidden>
+    <section class="card viz-root">
+      <div class="chat-head">
+        <h2>Thống kê sử dụng</h2>
+        <div class="filters">
+          <label class="small">Khoảng thời gian
+            <select id="stats-days">
+              <option value="7">7 ngày</option>
+              <option value="14" selected>14 ngày</option>
+              <option value="30">30 ngày</option>
+            </select>
+          </label>
+          <button id="stats-refresh" class="ghost small-btn">↻ Làm mới</button>
+        </div>
+      </div>
+      <form id="admin-form" class="row" hidden>
+        <input id="admin-token" type="password" placeholder="Mã quản trị (ADMIN_TOKEN)" autocomplete="off">
+        <button class="primary" type="submit">Xem</button>
+      </form>
+      <div id="stats-body" hidden>
+        <div class="tiles" id="tiles"></div>
+        <div class="grid-2 charts">
+          <figure class="chart">
+            <figcaption><b>Lượt dùng theo ngày</b>
+              <span class="legend"><i class="sw s1"></i>Chẩn đoán ảnh <i class="sw s2"></i>Hỏi đáp</span>
+            </figcaption>
+            <div id="chart-days"></div>
+          </figure>
+          <figure class="chart">
+            <figcaption><b>Kết quả chẩn đoán theo bệnh</b></figcaption>
+            <div id="chart-labels" class="hbars"></div>
+          </figure>
+          <figure class="chart">
+            <figcaption><b>Loại câu hỏi</b></figcaption>
+            <div id="chart-routes" class="hbars"></div>
+          </figure>
+          <figure class="chart">
+            <figcaption><b>Chất lượng &amp; vận hành</b></figcaption>
+            <table class="kv" id="quality"></table>
+          </figure>
+        </div>
+        <details>
+          <summary class="small">Xem số liệu theo ngày dạng bảng</summary>
+          <table class="data-table" id="days-table"></table>
+        </details>
+      </div>
+    </section>
+  </main>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <footer class="muted small">
+    Thông tin chỉ mang tính tham khảo, không thay thế tư vấn của cán bộ khuyến nông / bảo vệ thực vật.
+    Chỉ dùng thuốc trong danh mục được phép, đọc kỹ nhãn và đảm bảo thời gian cách ly. ·
+    <a href="/docs">API</a>
+  </footer>
+
+  <template id="msg-tpl">
+    <div class="msg bot">
+      <div class="bubble"></div>
+      <ol class="citations"></ol>
+      <div class="disclaimer"></div>
+      <div class="msg-foot">
+        <span class="meta small muted"></span>
+        <span class="feedback">
+          <button class="ghost fb" data-score="1" title="Hữu ích" aria-label="Hữu ích">👍</button>
+          <button class="ghost fb" data-score="0" title="Không hữu ích" aria-label="Không hữu ích">👎</button>
+        </span>
+      </div>
+    </div>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

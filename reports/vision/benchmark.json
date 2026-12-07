@@ -1,0 +1,53 @@
+{
+  "model_version": "efficientnet_b0-20261207-05cf59d8",
+  "latency": {
+    "no_heatmap": {
+      "p50_ms": 9.384100005263463,
+      "p95_ms": 10.297654998430517
+    },
+    "with_heatmap": {
+      "p50_ms": 16.991299999062903,
+      "p95_ms": 18.473749991972
+    }
+  },
+  "serving_test": {
+    "n": 1360,
+    "coverage": 0.9514705882352941,
+    "abstain_rate": 0.04852941176470593,
+    "ood_rate": 0.04779411764705882,
+    "selective_accuracy": 0.9899536321483772,
+    "by_source_coverage": {
+      "cld": 0.96875,
+      "jmuben": 0.8762214983713354,
+      "jmuben2": 0.9881422924901185
+    }
+  },
+  "synthetic_ood": {
+    "noise": {
+      "label": "unknown",
+      "confidence": 0.9559,
+      "is_ood": true
+    },
+    "flat_gray": {
+      "label": "rust",
+      "confidence": 0.9793,
+      "is_ood": false
+    },
+    "flat_blue": {
+      "label": "unknown",
+      "confidence": 0.5294,
+      "is_ood": true
+    },
+    "stripes": {
+      "label": "unknown",
+      "confidence": 0.565,
+      "is_ood": true
+    },
+    "gradient": {
+      "label": "unknown",
+      "confidence": 0.9471,
+      "is_ood": true
+    }
+  },
+  "synthetic_ood_abstain_rate": 0.8
+}

@@ -1,0 +1,41 @@
+# CoffeeDoc local stack.
+#   docker compose up --build                      -> api (with web UI) + vision
+#   docker compose --profile db up --build         -> + postgres (set DATABASE_URL in .env)
+#   docker compose --profile monitoring up         -> + prometheus (http://localhost:9090)
+# Train first (make train) so that models/vision/model.onnx exists.
+services:
+  vision:
+    build: { context: ., dockerfile: infra/docker/Dockerfile.vision }
+    volumes: ["./models/vision:/app/models/vision:ro"]
+    restart: unless-stopped
+
+  api:
+    build: { context: ., dockerfile: infra/docker/Dockerfile.api }
+    ports: ["8000:8000"]
+    env_file: { path: .env, required: false }
+    environment:
+      VISION_GRPC_ADDR: vision:50051
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///data/coffeedoc.db}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+    volumes: ["api-data:/app/data"]
+    depends_on: [vision]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: [db]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-coffeedoc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-coffeedoc}
+    volumes: ["pg-data:/var/lib/postgresql/data"]
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    profiles: [monitoring]
+    ports: ["9090:9090"]
+    volumes: ["./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+
+volumes:
+  api-data:
+  pg-data:

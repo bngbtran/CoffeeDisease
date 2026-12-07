@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package coffeedoc.vision.v1;
+
+// Coffee leaf disease classifier (Vision service). Mirrors vision.schemas.DiseasePrediction.
+service VisionService {
+  rpc Predict(PredictRequest) returns (PredictResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+message PredictRequest {
+  bytes image = 1;            // JPEG / PNG bytes
+  bool include_heatmap = 2;
+}
+
+message LabelScore {
+  string label = 1;
+  float score = 2;
+}
+
+message PredictResponse {
+  string label = 1;           // healthy | rust | miner | phoma | cercospora | unknown
+  float confidence = 2;       // calibrated probability of the top class
+  repeated LabelScore top_k = 3;
+  bool is_ood = 4;
+  bytes heatmap_png = 5;      // empty when not requested / OOD
+  string model_version = 6;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  string status = 1;          // "ok"
+  string model_version = 2;
+}

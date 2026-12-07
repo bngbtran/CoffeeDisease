@@ -1,0 +1,21 @@
+# Render Blueprint (https://render.com/docs/blueprint-spec): Dashboard -> New -> Blueprint -> pick this repo.
+# One web service: API + web UI + in-process ONNX vision. Database: Supabase Postgres (docs/deploy.md).
+services:
+  - type: web
+    name: coffeedoc
+    runtime: docker
+    dockerfilePath: infra/docker/Dockerfile.api
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL        # Supabase -> Connect -> Transaction pooler URI (port 6543)
+        sync: false
+      - key: VISION_MODEL_URL    # base URL with model.onnx + model_meta.json (e.g. a GitHub Release)
+        sync: false
+      - key: ADMIN_TOKEN         # protects GET /stats (dashboard)
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: none
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
