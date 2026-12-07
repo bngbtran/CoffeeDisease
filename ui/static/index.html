@@ -38,7 +38,8 @@
         <details class="tips">
           <summary>Mẹo chụp ảnh để kết quả chính xác</summary>
           <ul>
-            <li>Chụp <b>một lá</b>, cận cảnh, lá chiếm phần lớn khung hình.</li>
+            <li>Chụp <b>một lá</b>, cận cảnh, lá chiếm phần lớn khung hình: kết quả chính xác nhất.</li>
+            <li>Ảnh có <b>nhiều lá</b>: hệ thống tự tách và chẩn đoán từng lá (mất thêm vài giây).</li>
             <li>Đủ sáng, tránh nắng gắt và bóng đổ.</li>
             <li>Gỉ sắt thường thấy rõ ở <b>mặt dưới lá</b> – hãy chụp mặt dưới.</li>
           </ul>
@@ -46,6 +47,16 @@
 
         <div id="result" hidden>
           <h2>2. Kết quả</h2>
+          <div id="leaves" hidden>
+            <p id="leaves-title" class="leaves-title"></p>
+            <p class="ood-note">Chẩn đoán từng lá trên ảnh chụp nhiều lá đang <b>thử nghiệm</b>: model mới học ảnh cận cảnh một lá, nên kết quả có thể sai. Hãy chụp cận lá nghi bệnh để xác nhận.</p>
+            <div class="leaves-view">
+              <img id="leaves-img" alt="Ảnh đã tải lên, mỗi lá được đánh số">
+              <svg id="leaves-svg" aria-hidden="true"></svg>
+            </div>
+            <ol id="leaf-list" class="leaf-list"></ol>
+            <p class="muted small">Kết quả chính bên dưới là của <b id="main-leaf"></b>. Chạm vào từng lá để xem chi tiết.</p>
+          </div>
           <div class="result">
             <div class="result-main">
               <div id="label" class="label"></div>
@@ -57,7 +68,7 @@
             </div>
             <figure id="heatmap-box" hidden>
               <img id="heatmap" alt="Vùng ảnh model chú ý (heatmap)">
-              <figcaption class="muted small">Vùng đỏ = nơi model chú ý</figcaption>
+              <figcaption id="heatmap-caption" class="muted small">Vùng đỏ = nơi model chú ý</figcaption>
             </figure>
           </div>
         </div>

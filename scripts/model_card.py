@@ -140,6 +140,9 @@ def main() -> int:
         " trên lá nguyên BRACOL = 0%. Bản này thêm BRACOL nên recall đó lên 95% (21 ảnh test). Nhưng một ảnh vườn"
         " đốm mắt cua (mặt trên lá, nhiều lá, nền đất) vẫn bị đoán sai và bị lớp OOD từ chối, vì cả 4 nguồn đều không có"
         " ảnh kiểu này. Cần bổ sung ảnh thực địa (ưu tiên vườn Việt Nam) rồi train lại.",
+        "- **Ảnh nhiều lá** được tách bằng leaf detector zero-shot (OWLv2) rồi phân loại từng lá. Bộ phân loại"
+        " chưa từng học lá cắt từ ảnh vườn: trên ảnh thử nghiệm 5 lá, 4 lá bị đánh dấu OOD và 1 lá trông khoẻ bị"
+        " đoán Phoma 99%. Kết quả từng lá vì vậy chỉ để tham khảo cho tới khi có dữ liệu thực địa gán nhãn theo lá.",
         "- Một lá có thể mắc nhiều bệnh, nhưng model chỉ trả một nhãn chính (`labels_all` trong metadata"
         " chưa được dùng).",
         "- Phát hiện OOD bằng energy score chỉ là heuristic. Ảnh lá cây khác có thể vẫn bị gắn một bệnh"

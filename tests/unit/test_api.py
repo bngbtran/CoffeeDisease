@@ -10,18 +10,22 @@ from api.main import create_app
 from api.settings import Settings
 from vision.client import VisionUnavailableError
 from vision.inference import InvalidImageError, load_image
-from vision.schemas import DiseasePrediction, LabelScore
+from vision.schemas import DiseasePrediction, LabelScore, LeafPrediction
 
 
 class FakeVision:
-    def __init__(self, label="rust", conf=0.92, ood=False, down=False):
-        self.label, self.conf, self.ood, self.down = label, conf, ood, down
+    def __init__(self, label="rust", conf=0.92, ood=False, down=False, leaves=()):
+        self.label, self.conf, self.ood, self.down, self.leaves = label, conf, ood, down, list(leaves)
+        self.calls = []
 
-    def predict(self, data, include_heatmap=True):
+    def predict(self, data, include_heatmap=True, detect_leaves=False):
+        self.calls.append({"detect_leaves": detect_leaves})
         if self.down:
             raise VisionUnavailableError("down")
         load_image(data)  # raises InvalidImageError for garbage
         return DiseasePrediction(
+            leaves=self.leaves if detect_leaves else [],
+            image_size=(64, 64),
             label=self.label,
             confidence=self.conf,
             is_ood=self.ood,
@@ -181,3 +185,33 @@ def test_model_download_when_missing(tmp_path):
         assert (dest / "model_meta.json").exists()
     finally:
         srv.shutdown()
+
+
+def fake_leaf(label, conf, box):
+    return LeafPrediction(
+        box=box, detector_score=0.4, label=label, confidence=conf,
+        top_k=[LabelScore(label=label, score=conf)], is_ood=False,
+    )  # fmt: skip
+
+
+def test_diagnose_multi_leaf():
+    leaves = [fake_leaf("healthy", 0.9, (0, 0, 30, 64)), fake_leaf("rust", 0.92, (32, 0, 64, 40)),
+              fake_leaf("phoma", 0.8, (32, 40, 64, 64))]  # fmt: skip
+    vision = FakeVision(leaves=leaves)
+    c = TestClient(create_app(settings=Settings(database_url="sqlite://"), vision=vision))
+    r = c.post("/diagnose", files={"image": ("leaf.jpg", jpeg(), "image/jpeg")})
+    assert r.status_code == 200
+    p = r.json()["prediction"]
+    assert vision.calls[-1]["detect_leaves"] is True  # on by default
+    assert [lf["index"] for lf in p["leaves"]] == [1, 2, 3]
+    assert p["leaves"][1]["box"] == [32, 0, 64, 40]
+    assert p["leaves"][1]["label_vi"] and (p["image_width"], p["image_height"]) == (64, 64)
+    answer = r.json()["answer"]
+    assert "3 lá" in answer and "lá 2" in answer
+    assert "Phoma" in answer  # the second disease is named so the user can ask about it
+
+    r = c.post(
+        "/diagnose", files={"image": ("leaf.jpg", jpeg(), "image/jpeg")}, data={"detect_leaves": "false"}
+    )
+    assert r.json()["prediction"]["leaves"] == []
+    assert vision.calls[-1]["detect_leaves"] is False

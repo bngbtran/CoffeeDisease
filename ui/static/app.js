@@ -170,19 +170,97 @@ function addError(message) {
 }
 
 // ------------------------------------------------------------------ diagnose
+const SVG_NS = "http://www.w3.org/2000/svg";
+function leafStatus(l) {
+  if (l.is_ood || l.label === "unknown") return "unknown";
+  return l.label === "healthy" ? "healthy" : "disease";
+}
+function leafText(l) {
+  return leafStatus(l) === "unknown" ? "Chưa rõ" : (LABEL_VI[l.label] || l.label_vi);
+}
+
+// Per-leaf view: numbered boxes on the uploaded image + one row per leaf. Selecting a leaf shows its details.
+function showLeaves(p) {
+  const box = $("leaves");
+  const leaves = p.leaves || [];
+  box.hidden = leaves.length < 2;
+  if (box.hidden) return;
+  const diseased = leaves.filter((l) => leafStatus(l) === "disease").length;
+  $("leaves-title").textContent = `Tìm thấy ${leaves.length} lá · ${diseased} lá có dấu hiệu bệnh`;
+  $("leaves-img").src = $("preview").src;
+  const svg = $("leaves-svg");
+  svg.setAttribute("viewBox", `0 0 ${p.image_width} ${p.image_height}`);
+  svg.innerHTML = "";
+  const unit = Math.max(p.image_width, p.image_height) / 100; // stroke & font scale with the image
+  const list = $("leaf-list");
+  list.innerHTML = "";
+  const select = (i) => {
+    svg.querySelectorAll("g").forEach((g, j) => g.classList.toggle("active", j === i));
+    list.querySelectorAll("li").forEach((li, j) => li.classList.toggle("active", j === i));
+    showMain(leaves[i], p.model_version, undefined, i);
+  };
+  leaves.forEach((l, i) => {
+    const [x0, y0, x1, y1] = l.box;
+    const g = document.createElementNS(SVG_NS, "g");
+    g.setAttribute("class", `leafbox ${leafStatus(l)}`);
+    const r = document.createElementNS(SVG_NS, "rect");
+    Object.entries({ x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: unit, "stroke-width": unit * 0.6 })
+      .forEach(([k, v]) => r.setAttribute(k, v));
+    const tag = document.createElementNS(SVG_NS, "rect");
+    Object.entries({ x: x0, y: y0, width: unit * 6, height: unit * 6, rx: unit }).forEach(([k, v]) => tag.setAttribute(k, v));
+    tag.setAttribute("class", "tag");
+    const t = document.createElementNS(SVG_NS, "text");
+    Object.entries({ x: x0 + unit * 3, y: y0 + unit * 4.4, "font-size": unit * 4.4 }).forEach(([k, v]) => t.setAttribute(k, v));
+    t.textContent = l.index;
+    g.append(r, tag, t);
+    g.addEventListener("click", () => select(i));
+    svg.appendChild(g);
+    const li = document.createElement("li");
+    li.className = leafStatus(l);
+    li.tabIndex = 0;
+    li.innerHTML = `<span class="num">${l.index}</span><span class="name">${escapeHtml(leafText(l))}</span>` +
+      `<span class="pct">${leafStatus(l) === "unknown" ? "" : pct(l.confidence)}</span>`;
+    li.addEventListener("click", () => select(i));
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i); } });
+    list.appendChild(li);
+  });
+  const main = leaves.findIndex((l) => l.label === p.label && Math.abs(l.confidence - p.confidence) < 1e-6);
+  $("main-leaf").textContent = `lá số ${main >= 0 ? main + 1 : 1}`;
+  svg.querySelectorAll("g")[Math.max(0, main)].classList.add("active");
+  list.querySelectorAll("li")[Math.max(0, main)].classList.add("active");
+}
+
 function showPrediction(p) {
   $("result").hidden = false;
+  showLeaves(p);
+  const main = (p.leaves || []).findIndex((l) => l.label === p.label && Math.abs(l.confidence - p.confidence) < 1e-6);
+  showMain(p, p.model_version, p.heatmap_png || null, (p.leaves || []).length >= 2 ? Math.max(0, main) : null);
+}
+
+// Big label, confidence bar, top-3 and heatmap for the whole image or for one leaf (leafIdx).
+function showMain(p, modelVersion, heatmapPng, leafIdx) {
   const label = $("label");
-  label.textContent = p.label === "unknown" ? (p.is_ood ? "Chưa chẩn đoán được ảnh này" : "Chưa chắc chắn") : (LABEL_VI[p.label] || p.label_vi);
+  const prefix = leafIdx === null ? "" : `Lá ${leafIdx + 1}: `;
+  label.textContent = prefix + (p.label === "unknown"
+    ? (p.is_ood ? (leafIdx === null ? "Chưa chẩn đoán được ảnh này" : "Chưa chẩn đoán được") : "Chưa chắc chắn")
+    : (LABEL_VI[p.label] || p.label_vi));
   $("ood-note").hidden = !p.is_ood;
   label.className = `label ${p.label}`;
   $("bar-fill").style.width = `${Math.round(p.confidence * 100)}%`;
   document.querySelector(".bar").setAttribute("aria-valuenow", Math.round(p.confidence * 100));
   $("confidence").textContent = `Độ tin cậy: ${pct(p.confidence)}`;
   $("topk").innerHTML = p.top_k.map((s) => `<li>${escapeHtml(LABEL_VI[s.label] || s.label)}: ${pct(s.score)}</li>`).join("");
-  $("model").textContent = `Model: ${p.model_version}`;
-  $("heatmap-box").hidden = !p.heatmap_png;
-  if (p.heatmap_png) $("heatmap").src = `data:image/png;base64,${p.heatmap_png}`;
+  $("model").textContent = `Model: ${modelVersion}`;
+  // The API returns one heatmap (whole image, or the main leaf); keep showing it only for that view.
+  if (heatmapPng !== undefined) { // undefined = a leaf picked from the list: keep the API heatmap
+    $("heatmap-box").dataset.leaf = leafIdx === null ? "" : String(leafIdx);
+    $("heatmap-box").hidden = !heatmapPng;
+    if (heatmapPng) $("heatmap").src = `data:image/png;base64,${heatmapPng}`;
+    $("heatmap-caption").textContent = leafIdx === null ? "Vùng đỏ = nơi model chú ý" : `Vùng model chú ý trên lá ${leafIdx + 1}`;
+  } else {
+    const hb = $("heatmap-box");
+    hb.hidden = !$("heatmap").src || hb.dataset.leaf !== String(leafIdx);
+  }
 }
 
 function setImage(file) {
@@ -214,7 +292,7 @@ $("diagnose").addEventListener("click", async () => {
   btn.disabled = true;
   btn.textContent = "Đang chẩn đoán…";
   addNode(userMessageNode(q || "Chẩn đoán giúp tôi ảnh lá này", $("preview").src));
-  const typing = addTyping("Đang phân tích ảnh…");
+  const typing = addTyping("Đang tìm từng lá và phân tích ảnh…");
   try {
     const res = await callApi("/diagnose", { method: "POST", body: form });
     typing.remove();
@@ -263,6 +341,7 @@ function resetSession() {
   setSession(null);
   showEmptyChat();
   $("result").hidden = true;
+  $("leaves").hidden = true;
   $("ood-note").hidden = true;
   $("image").value = "";
   $("preview").hidden = true;

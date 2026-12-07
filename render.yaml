@@ -13,6 +13,8 @@ services:
         sync: false
       - key: VISION_MODEL_URL    # base URL with model.onnx + model_meta.json (e.g. a GitHub Release)
         sync: false
+      - key: DETECTOR_MODEL_URL  # optional leaf detector (~92 MB, ~1 GB RAM at run time): needs a paid plan
+        sync: false
       - key: ADMIN_TOKEN         # protects GET /stats (dashboard)
         generateValue: true
       - key: LLM_PROVIDER

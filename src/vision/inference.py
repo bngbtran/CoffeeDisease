@@ -1,4 +1,4 @@
-"""ONNX Runtime inference: preprocessing, calibrated prediction, OOD flag and CAM heatmap."""
+"""ONNX Runtime inference: calibrated prediction, OOD flag, CAM heatmap and per-leaf diagnosis."""
 
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ import onnxruntime as ort
 from PIL import Image, ImageOps
 
 from vision import metrics as M
-from vision.schemas import DiseasePrediction, LabelScore
+from vision.detector import LeafBox, LeafDetector, crop_leaf
+from vision.schemas import DiseasePrediction, LabelScore, LeafPrediction
 
 MIN_SIDE = 32
 
@@ -56,7 +57,10 @@ def jet(x: np.ndarray) -> np.ndarray:
 
 class VisionPredictor:
     def __init__(
-        self, model_dir: str | Path = "models/vision", confidence_threshold: float | None = None
+        self,
+        model_dir: str | Path = "models/vision",
+        confidence_threshold: float | None = None,
+        detector: LeafDetector | None = None,
     ) -> None:
         model_dir = Path(model_dir)
         self.meta: dict[str, Any] = json.loads((model_dir / "model_meta.json").read_text(encoding="utf-8"))
@@ -74,6 +78,7 @@ class VisionPredictor:
         self.confidence_threshold = float(confidence_threshold or self.meta["confidence_threshold"])
         self.version: str = self.meta["model_version"]
         self.cam_weights = self._fc_weights(model_dir / "model.onnx")
+        self.detector = detector
 
     @staticmethod
     def _fc_weights(path: Path) -> np.ndarray | None:
@@ -108,22 +113,74 @@ class VisionPredictor:
         blended.save(buf, "PNG")
         return buf.getvalue()
 
-    def predict(self, data: bytes, include_heatmap: bool = True) -> DiseasePrediction:
-        img = load_image(data)
-        x, square = self.preprocess(img)
-        logits, features = self.session.run(["logits", "features"], {"input": x})
-        probs = M.softmax(logits, self.temperature)[0]
-        energy = float(M.energy(logits, self.temperature)[0])
+    def decide(self, logits: np.ndarray) -> tuple[str, float, list[LabelScore], bool, int]:
+        """Calibrated decision for one logit row: (label, confidence, top-3, is_ood, top class index)."""
+        probs = M.softmax(logits[None], self.temperature)[0]
+        is_ood = bool(float(M.energy(logits[None], self.temperature)[0]) > self.ood_threshold)
         order = np.argsort(-probs)
         top = int(order[0])
-        is_ood = energy > self.ood_threshold
         confidence = float(probs[top])
         label = self.labels[top] if (confidence >= self.confidence_threshold and not is_ood) else "unknown"
+        top_k = [LabelScore(label=self.labels[i], score=float(probs[i])) for i in order[:3]]
+        return label, confidence, top_k, is_ood, top
+
+    def predict(
+        self, data: bytes, include_heatmap: bool = True, detect_leaves: bool = False
+    ) -> DiseasePrediction:
+        img = load_image(data)
+        boxes = self.detector.detect(img) if (detect_leaves and self.detector is not None) else []
+        if len(boxes) >= 2:
+            return self.predict_leaves(img, boxes, include_heatmap)
+        x, square = self.preprocess(img)
+        logits, features = self.session.run(["logits", "features"], {"input": x})
+        label, confidence, top_k, is_ood, top = self.decide(logits[0])
         return DiseasePrediction(
             label=label,
             confidence=confidence,
-            top_k=[LabelScore(label=self.labels[i], score=float(probs[i])) for i in order[:3]],
+            top_k=top_k,
             is_ood=is_ood,
             heatmap_png=self.heatmap(features[0], top, square) if include_heatmap and not is_ood else None,
             model_version=self.version,
+            image_size=img.size,
         )
+
+    def predict_leaves(
+        self, img: Image.Image, boxes: list[LeafBox], include_heatmap: bool
+    ) -> DiseasePrediction:
+        """Classify every detected leaf; the overall result is the most important leaf (see main_leaf)."""
+        crops = [crop_leaf(img, b) for b in boxes]
+        logits, features = self.predict_batch(crops)
+        leaves, tops = [], []
+        for b, row in zip(boxes, logits, strict=True):
+            label, confidence, top_k, is_ood, top = self.decide(row)
+            tops.append(top)
+            leaves.append(LeafPrediction(
+                box=(b.x0, b.y0, b.x1, b.y1), detector_score=min(1.0, b.score), label=label,
+                confidence=confidence, top_k=top_k, is_ood=is_ood,
+            ))  # fmt: skip
+        i = main_leaf(leaves)
+        main = leaves[i]
+        heat = None
+        if include_heatmap and not main.is_ood:
+            heat = self.heatmap(features[i], tops[i], self.preprocess(crops[i])[1])
+        return DiseasePrediction(
+            label=main.label,
+            confidence=main.confidence,
+            top_k=main.top_k,
+            is_ood=all(leaf.is_ood for leaf in leaves),
+            heatmap_png=heat,
+            model_version=self.version,
+            leaves=leaves,
+            image_size=img.size,
+        )
+
+
+def main_leaf(leaves: list[LeafPrediction]) -> int:
+    """Leaf the overall answer is about: a diseased leaf first, then a healthy one; by confidence."""
+
+    def rank(i: int) -> tuple[int, float]:
+        leaf = leaves[i]
+        tier = 0 if leaf.label not in ("healthy", "unknown") else (1 if leaf.label == "healthy" else 2)
+        return (tier, -leaf.confidence)
+
+    return min(range(len(leaves)), key=rank)

@@ -8,6 +8,7 @@ The web UI (ui/static) is served at ``/``; the OpenAPI docs at ``/docs``.
 from __future__ import annotations
 
 import base64
+import logging
 import time
 import uuid
 from collections import defaultdict, deque
@@ -28,15 +29,18 @@ from api.schemas import (
     DiagnoseResponse,
     FeedbackRequest,
     HealthResponse,
+    LeafOut,
     PredictionOut,
 )
 from api.settings import Settings, get_settings
 from api.storage import Store
 from vision.client import GrpcVisionClient, LocalVisionClient, VisionClient, VisionUnavailableError
+from vision.detector import DETECTOR_FILES
 from vision.inference import InvalidImageError
 from vision.schemas import DiseasePrediction
 
-API_VERSION = "0.1.0"
+log = logging.getLogger("api")
+API_VERSION = "0.2.0"
 UI_DIR = Path(__file__).resolve().parents[2] / "ui" / "static"
 JPEG_MAGIC, PNG_MAGIC = b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n"
 
@@ -64,15 +68,15 @@ class RateLimiter:
 MODEL_FILES = ("model_meta.json", "model.onnx")
 
 
-def ensure_model(model_dir: str, base_url: str) -> None:
+def ensure_model(model_dir: str, base_url: str, files: tuple[str, ...] = MODEL_FILES) -> None:
     """Download the exported model once if it is not on disk (hosting from git: models/ is ignored)."""
     target = Path(model_dir)
-    if not base_url or all((target / f).exists() for f in MODEL_FILES):
+    if not base_url or all((target / f).exists() for f in files):
         return
     import httpx
 
     target.mkdir(parents=True, exist_ok=True)
-    for name in MODEL_FILES:
+    for name in files:
         with httpx.stream("GET", f"{base_url.rstrip('/')}/{name}", follow_redirects=True, timeout=120) as r:
             r.raise_for_status()
             tmp = target / f"{name}.part"
@@ -94,7 +98,11 @@ def build_vision_client(settings: Settings) -> VisionClient:
     if settings.vision_grpc_addr:
         return GrpcVisionClient(settings.vision_grpc_addr, settings.vision_timeout)
     ensure_model(settings.vision_model_dir, settings.vision_model_url)
-    return LocalVisionClient(settings.vision_model_dir)
+    try:
+        ensure_model(settings.detector_model_dir, settings.detector_model_url, DETECTOR_FILES)
+    except Exception:  # noqa: BLE001 - the detector is optional; fall back to one-leaf mode
+        log.exception("leaf detector download failed; multi-leaf detection disabled")
+    return LocalVisionClient(settings.vision_model_dir, settings.detector_model_dir)
 
 
 def prediction_out(pred: DiseasePrediction) -> PredictionOut:
@@ -106,6 +114,20 @@ def prediction_out(pred: DiseasePrediction) -> PredictionOut:
         is_ood=pred.is_ood,
         heatmap_png=base64.b64encode(pred.heatmap_png).decode() if pred.heatmap_png else None,
         model_version=pred.model_version,
+        leaves=[
+            LeafOut(
+                index=i,
+                box=lf.box,
+                label=lf.label,
+                label_vi=LABEL_VI.get(lf.label, lf.label),
+                confidence=lf.confidence,
+                top_k=lf.top_k,
+                is_ood=lf.is_ood,
+            )  # fmt: skip
+            for i, lf in enumerate(pred.leaves, start=1)
+        ],
+        image_width=pred.image_size[0] if pred.image_size else None,
+        image_height=pred.image_size[1] if pred.image_size else None,
     )
 
 
@@ -176,6 +198,7 @@ def create_app(
         question: str = Form(""),
         session_id: str | None = Form(None),
         include_heatmap: bool = Form(True),
+        detect_leaves: bool = Form(True),
     ) -> DiagnoseResponse:
         start = time.perf_counter()
         limiter.check(client_key(request))
@@ -187,14 +210,15 @@ def create_app(
         if len(question) > 1000:
             raise ApiError(422, "question_too_long", "Câu hỏi tối đa 1000 ký tự.")
         try:
-            pred = get_vision().predict(data, include_heatmap=include_heatmap)
+            pred = get_vision().predict(data, include_heatmap=include_heatmap, detect_leaves=detect_leaves)
         except InvalidImageError as exc:
             raise ApiError(422, "invalid_image", "Không đọc được ảnh, vui lòng chụp lại.") from exc
         except VisionUnavailableError as exc:
             raise ApiError(
                 503, "vision_unavailable", "Dịch vụ chẩn đoán ảnh tạm thời không phản hồi."
             ) from exc
-        m.PREDICTIONS.labels(pred.label).inc()
+        for leaf in pred.leaves or [pred]:
+            m.PREDICTIONS.labels(leaf.label).inc()
         m.CONFIDENCE.observe(pred.confidence)
         if pred.is_ood:
             m.OOD.inc()
@@ -336,4 +360,12 @@ def create_app(
     return app
 
 
+def load_env_file(path: str = ".env") -> None:
+    """Export .env to os.environ (never overriding real env vars): the LLM_* settings are read from there."""
+    from dotenv import load_dotenv  # dependency of pydantic-settings
+
+    load_dotenv(path, override=False)
+
+
+load_env_file()
 app = create_app()

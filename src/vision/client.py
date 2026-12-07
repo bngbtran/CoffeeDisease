@@ -6,7 +6,15 @@ from typing import Protocol
 
 import grpc
 
-from vision.schemas import DiseasePrediction, LabelScore
+from vision.schemas import DiseasePrediction, LabelScore, LeafPrediction
+
+
+def clip01(x: float) -> float:
+    return min(1.0, max(0.0, x))  # float32 round-off can exceed 1
+
+
+def scores(top_k) -> list[LabelScore]:  # noqa: ANN001
+    return [LabelScore(label=s.label, score=clip01(s.score)) for s in top_k]
 
 
 class VisionUnavailableError(RuntimeError):
@@ -14,7 +22,9 @@ class VisionUnavailableError(RuntimeError):
 
 
 class VisionClient(Protocol):
-    def predict(self, image: bytes, include_heatmap: bool = True) -> DiseasePrediction: ...
+    def predict(
+        self, image: bytes, include_heatmap: bool = True, detect_leaves: bool = False
+    ) -> DiseasePrediction: ...
 
     def health(self) -> str: ...
 
@@ -29,13 +39,18 @@ class GrpcVisionClient:
         )
         self.stub = vision_pb2_grpc.VisionServiceStub(self.channel)
 
-    def predict(self, image: bytes, include_heatmap: bool = True) -> DiseasePrediction:
+    def predict(
+        self, image: bytes, include_heatmap: bool = True, detect_leaves: bool = False
+    ) -> DiseasePrediction:
         from vision.proto import vision_pb2
 
+        req = vision_pb2.PredictRequest(
+            image=image, include_heatmap=include_heatmap, detect_leaves=detect_leaves
+        )
+        # leaf detection runs a second, much larger model: allow it more time
+        timeout = self.timeout * 4 if detect_leaves else self.timeout
         try:
-            r = self.stub.Predict(
-                vision_pb2.PredictRequest(image=image, include_heatmap=include_heatmap), timeout=self.timeout
-            )
+            r = self.stub.Predict(req, timeout=timeout)
         except grpc.RpcError as exc:
             if exc.code() == grpc.StatusCode.INVALID_ARGUMENT:
                 from vision.inference import InvalidImageError
@@ -45,10 +60,22 @@ class GrpcVisionClient:
         return DiseasePrediction(
             label=r.label,
             confidence=r.confidence,
-            top_k=[LabelScore(label=s.label, score=min(1.0, max(0.0, s.score))) for s in r.top_k],
+            top_k=scores(r.top_k),
             is_ood=r.is_ood,
             heatmap_png=r.heatmap_png or None,
             model_version=r.model_version,
+            leaves=[
+                LeafPrediction(
+                    box=(lf.x0, lf.y0, lf.x1, lf.y1),
+                    detector_score=clip01(lf.detector_score),
+                    label=lf.label,
+                    confidence=clip01(lf.confidence),
+                    top_k=scores(lf.top_k),
+                    is_ood=lf.is_ood,
+                )  # fmt: skip
+                for lf in r.leaves
+            ],
+            image_size=(r.image_width, r.image_height) if r.image_width else None,
         )
 
     def health(self) -> str:
@@ -63,13 +90,16 @@ class GrpcVisionClient:
 class LocalVisionClient:
     """Runs the ONNX model in the same process."""
 
-    def __init__(self, model_dir: str = "models/vision") -> None:
+    def __init__(self, model_dir: str = "models/vision", detector_dir: str = "models/detector") -> None:
+        from vision.detector import load_detector
         from vision.inference import VisionPredictor
 
-        self.predictor = VisionPredictor(model_dir)
+        self.predictor = VisionPredictor(model_dir, detector=load_detector(detector_dir))
 
-    def predict(self, image: bytes, include_heatmap: bool = True) -> DiseasePrediction:
-        return self.predictor.predict(image, include_heatmap)
+    def predict(
+        self, image: bytes, include_heatmap: bool = True, detect_leaves: bool = False
+    ) -> DiseasePrediction:
+        return self.predictor.predict(image, include_heatmap, detect_leaves)
 
     def health(self) -> str:
         return "ok"

@@ -1,4 +1,4 @@
-.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock data-add-bracol proto train serve-vision serve-api serve up down benchmark model-card
+.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock data-add-bracol proto train export-detector serve-vision serve-api serve up down benchmark model-card
 
 help:  ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -61,6 +61,9 @@ proto:  ## Regenerate gRPC stubs from protos/vision.proto
 
 train:  ## Train the vision model (MLflow -> mlflow.db, artifacts -> models/vision)
 	$(RUN) -m vision.train
+
+export-detector:  ## Export the zero-shot leaf detector (OWLv2) to ONNX + int8 -> models/detector
+	$(RUN) scripts/export_leaf_detector.py
 
 benchmark:  ## Latency, abstention and OOD checks of the exported model -> reports/vision/benchmark.json
 	$(RUN) scripts/benchmark_vision.py

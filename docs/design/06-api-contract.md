@@ -8,7 +8,7 @@ Bản đầy đủ: [docs/api/openapi.yaml](../api/openapi.yaml) (OpenAPI 3.1). 
 
 | Endpoint | Input | Output | Lỗi |
 |---|---|---|---|
-| `POST /diagnose` | multipart: `image` (JPEG/PNG ≤ 10 MB), `question?`, `session_id?`, `include_heatmap?` | `DiagnoseResponse` | 413, 415, 422, 429, 503 |
+| `POST /diagnose` | multipart: `image` (JPEG/PNG ≤ 10 MB), `question?`, `session_id?`, `include_heatmap?`, `detect_leaves?` (mặc định true) | `DiagnoseResponse` | 413, 415, 422, 429, 503 |
 | `POST /chat` | JSON `ChatRequest`: `question`, `session_id?` | `AdvisoryResponse` | 422, 429, 503 |
 | `POST /feedback` | JSON `FeedbackRequest`: `trace_id`, `score` (0/1), `comment?` | 204 | 404, 422 |
 | `GET /health` | – | `HealthResponse` (200 hoặc 503) | – |
@@ -37,8 +37,18 @@ DiseasePrediction
 ├── confidence: float [0,1]
 ├── top_k: [{label, score}] (≤3)
 ├── is_ood: bool
-├── heatmap_png: base64?           # Grad-CAM
-└── model_version: str
+├── heatmap_png: base64?           # CAM (cả ảnh, hoặc lá chính)
+├── model_version: str
+├── leaves: [LeafResult]           # ≥ 2 phần tử khi ảnh có nhiều lá, rỗng với ảnh một lá
+└── image_width, image_height: int?
+
+LeafResult
+├── index: int                     # 1, 2, … theo thứ tự đọc, khớp số vẽ trên ảnh
+├── box: [x0, y0, x1, y1]          # pixel
+└── label, label_vi, confidence, top_k, is_ood   # như trên, cho riêng lá này
+
+Ảnh nhiều lá: label/confidence/top_k của DiseasePrediction là của **lá chính**
+(lá có bệnh, độ tin cậy cao nhất; nếu không có thì lá khoẻ). is_ood = true chỉ khi mọi lá đều OOD.
 
 Error {code, message (tiếng Việt), trace_id?}
 ```

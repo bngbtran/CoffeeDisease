@@ -43,6 +43,12 @@ paths:
                 include_heatmap:
                   type: boolean
                   default: true
+                detect_leaves:
+                  type: boolean
+                  default: true
+                  description: >-
+                    Tìm từng lá trong ảnh và chẩn đoán riêng từng lá (cần model leaf detector; chậm hơn vài giây
+                    trên CPU). Ảnh cận cảnh một lá vẫn được chẩn đoán cả ảnh như cũ.
       responses:
         "200":
           description: Kết quả chẩn đoán và tư vấn
@@ -308,10 +314,50 @@ components:
         heatmap_png:
           type: [string, "null"]
           contentEncoding: base64
-          description: Ảnh Grad-CAM PNG mã hoá base64
+          description: Ảnh CAM PNG mã hoá base64 (của cả ảnh, hoặc của lá chính khi ảnh có nhiều lá)
         model_version:
           type: string
           examples: ["coffee-leaf-clf/3"]
+        leaves:
+          type: array
+          description: >-
+            Kết quả từng lá khi ảnh có từ 2 lá trở lên (rỗng với ảnh một lá). Khi đó label/confidence/top_k ở
+            trên là của lá chính: lá có bệnh với độ tin cậy cao nhất, nếu không có thì lá khoẻ.
+          items:
+            $ref: "#/components/schemas/LeafResult"
+        image_width:
+          type: [integer, "null"]
+          description: Kích thước ảnh (sau khi xoay theo EXIF) mà toạ độ box dùng
+        image_height:
+          type: [integer, "null"]
+    LeafResult:
+      type: object
+      required: [index, box, label, label_vi, confidence, top_k, is_ood]
+      properties:
+        index:
+          type: integer
+          description: Số thứ tự lá (1, 2, ...) theo thứ tự đọc, giống số vẽ trên ảnh
+        box:
+          type: array
+          items: {type: integer}
+          minItems: 4
+          maxItems: 4
+          description: "[x0, y0, x1, y1] theo pixel"
+        label:
+          $ref: "#/components/schemas/DiseaseLabel"
+        label_vi:
+          type: string
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        top_k:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/LabelScore"
+        is_ood:
+          type: boolean
     Citation:
       type: object
       required: [id, title, source]

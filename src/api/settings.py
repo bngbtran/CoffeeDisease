@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     vision_model_dir: str = "models/vision"
     vision_model_url: str = ""  # base URL holding model.onnx + model_meta.json, downloaded if missing
     vision_timeout: float = 5.0
+    detector_model_dir: str = "models/detector"  # optional leaf detector (multi-leaf photos)
+    detector_model_url: str = ""  # base URL holding leaf_detector.int8.onnx + leaf_detector.json
     database_url: str = "sqlite:///data/coffeedoc.db"
     kb_dir: str = "knowledge_base/docs"
     pesticides_csv: str = "knowledge_base/pesticides.csv"

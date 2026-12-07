@@ -36,6 +36,7 @@ Xem kết quả train: `mlflow ui --backend-store-uri sqlite:///mlflow.db`, ho�
 |---|---|---|
 | Train | `src/vision/train.py`, `configs/vision.yaml` | EfficientNet-B0 pretrained (torchvision). Epoch 1 chỉ train head, sau đó fine-tune toàn bộ (AdamW + cosine, label smoothing 0.1). Early stopping theo val macro-F1. Temperature scaling. Ngưỡng OOD theo energy score (p95 trên val). Xuất ONNX. Log MLflow. |
 | Inference | `src/vision/inference.py` | ONNX Runtime. Heatmap là CAM tính từ feature map + trọng số lớp fc nên không cần gradient. Nhãn `unknown` khi độ tin cậy < 0.60 hoặc ảnh OOD. |
+| Ảnh nhiều lá | `src/vision/detector.py`, `scripts/export_leaf_detector.py` | Leaf detector OWLv2 (zero-shot, truy vấn chữ "a leaf"), xuất ONNX int8 (~92 MB, ~5 s/ảnh CPU). Tìm được ≥ 2 lá thì cắt từng lá, phân loại riêng, trả `leaves[]` kèm box; UI vẽ khung đánh số. Một box phủ ≥ 60% ảnh thì coi là ảnh cận cảnh một lá và chẩn đoán cả ảnh như cũ. Không có model detector thì bỏ qua bước này. Tạo model: `make export-detector`. |
 | Vision service | `protos/vision.proto`, `src/vision/server.py`, `src/vision/client.py` | gRPC `Predict` và `Health`. Client map lỗi sang `VisionUnavailableError`, gateway trả 503. |
 | Knowledge base | `knowledge_base/docs/*.md`, `knowledge_base/pesticides.csv` | **Bản nháp chưa kiểm chứng**, xem §4. |
 | Advisory | `src/advisory/graph.py` | LangGraph: vision_gate → (retake \| clarify \| router) → retrieval → answer → citation_check → pesticide_check. Bộ nhớ hội thoại theo `session_id` (InMemorySaver). |
@@ -62,4 +63,5 @@ Xem kết quả train: `mlflow ui --backend-store-uri sqlite:///mlflow.db`, ho�
 - **Knowledge base và danh mục thuốc là bản nháp nhóm tự viết** (`status: draft-unverified`). UI hiện nhãn "chưa kiểm chứng" cạnh từng trích dẫn. Phải đối chiếu với tài liệu Cục BVTV / WASI và Thông tư 75/2025/TT-BNNMT trước khi đưa cho nông dân dùng. Cách làm có trong `knowledge_base/README.md`.
 - Pesticide checker chỉ chặn hoạt chất bị cấm hoặc không có trong danh sách. Nó không kiểm tra liều lượng.
 - Bộ nhớ hội thoại nằm trong RAM, mất khi restart. Rate limit cũng chỉ tính riêng cho từng process.
+- **Ảnh nhiều lá: tách lá được, nhưng chẩn đoán từng lá chưa tin cậy.** Detector tìm đúng các lá trong ảnh vườn thử nghiệm, nhưng bộ phân loại chỉ học ảnh một lá trên nền trơn. Lá cắt từ ảnh vườn (độ phân giải thấp, lẫn lá bên cạnh, nền đất) phần lớn bị đánh dấu OOD, và có lá khoẻ bị đoán nhầm là bệnh với độ tin cậy cao. Cần ảnh thực địa có gán nhãn từng lá rồi fine-tune lại bộ phân loại (và nếu được, cả detector).
 - Model chỉ biết 5 lớp (healthy, rust, miner, phoma, cercospora). Các bệnh khác sẽ thành `unknown`, hoặc bị nhầm sang lớp gần nhất nếu độ tin cậy cao. Kết quả theo từng nguồn ảnh nằm trong [model card](model-card.md).

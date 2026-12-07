@@ -204,9 +204,37 @@ class Advisor:
         vr = state.get("vision_result")
         if not vr or not state.get("new_image") or vr.get("is_ood"):
             return None
+        leaves = vr.get("leaves") or []
+        if len(leaves) >= 2:
+            return self._leaves_summary(vr, leaves)
         if vr["label"] == "unknown":
             return f"Ảnh chưa đủ rõ để kết luận (khả năng cao nhất: {LABEL_VI[vr['top_k'][0]['label']]})."
         return f"Kết quả ảnh: **{LABEL_VI[vr['label']]}** (độ tin cậy {vr['confidence']:.0%})."
+
+    @staticmethod
+    def _leaves_summary(vr: dict[str, Any], leaves: list[dict[str, Any]]) -> str:
+        """One line per detected leaf, then which disease the advice below is about."""
+        parts = []
+        for i, leaf in enumerate(leaves, start=1):
+            if leaf["is_ood"] or leaf["label"] == "unknown":
+                parts.append(f"lá {i}: chưa rõ")
+            else:
+                parts.append(f"lá {i}: {LABEL_VI[leaf['label']]} ({leaf['confidence']:.0%})")
+        lines = [f"Ảnh có **{len(leaves)} lá**, kết quả từng lá: " + "; ".join(parts) + "."]
+        diseases = sorted({lf["label"] for lf in leaves} - {"healthy", "unknown"}, key=list(LABEL_VI).index)
+        if len(diseases) >= 2:
+            others = ", ".join(LABEL_VI[d] for d in diseases if d != vr["label"])
+            lines.append(
+                f"Tư vấn dưới đây tập trung vào **{LABEL_VI[vr['label']]}**; "
+                f"hỏi thêm để mình hướng dẫn xử lý {others}."
+            )
+        elif not diseases and vr["label"] == "healthy":
+            lines.append("Không thấy lá nào có dấu hiệu bệnh rõ ràng.")
+        lines.append(
+            "*Lưu ý: chẩn đoán từng lá trên ảnh nhiều lá đang thử nghiệm và có thể sai; "
+            "hãy chụp cận lá nghi bệnh để xác nhận.*"
+        )
+        return "\n".join(lines)
 
     def _extractive(self, state: AdvisoryState) -> str:
         lines = []

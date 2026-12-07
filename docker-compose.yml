@@ -6,7 +6,8 @@
 services:
   vision:
     build: { context: ., dockerfile: infra/docker/Dockerfile.vision }
-    volumes: ["./models/vision:/app/models/vision:ro"]
+    # models/detector is optional (make export-detector): without it every photo is one leaf
+    volumes: ["./models/vision:/app/models/vision:ro", "./models/detector:/app/models/detector:ro"]
     restart: unless-stopped
 
   api:

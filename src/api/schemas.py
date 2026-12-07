@@ -12,14 +12,29 @@ Route = Literal["symptom", "treatment", "general", "out_of_scope"]
 Status = Literal["ok", "degraded", "down"]
 
 
+class LeafOut(BaseModel):
+    index: int = Field(description="1-based leaf number, as drawn on the image")
+    box: tuple[int, int, int, int] = Field(description="x0, y0, x1, y1 in pixels of the uploaded image")
+    label: Label
+    label_vi: str
+    confidence: float
+    top_k: list[LabelScore]
+    is_ood: bool
+
+
 class PredictionOut(BaseModel):
     label: Label
     label_vi: str
     confidence: float
     top_k: list[LabelScore]
     is_ood: bool
-    heatmap_png: str | None = Field(None, description="base64 PNG (CAM heatmap)")
+    heatmap_png: str | None = Field(None, description="base64 PNG (CAM heatmap of the main leaf)")
     model_version: str
+    leaves: list[LeafOut] = Field(
+        default_factory=list, description="Per-leaf results when several leaves were found (else empty)"
+    )
+    image_width: int | None = None
+    image_height: int | None = None
 
 
 class Citation(BaseModel):
