@@ -21,9 +21,12 @@ tests/         unit/ and integration/ tests
 docs/          design docs, meeting notes, Definition of Done
 notebooks/     exploration only
 dataset/       data (images not in git, see dataset/README.md)
+datasets/      dataset.zip: the built dataset, stored with Git LFS
 ```
 
 ## Quick start
+
+**New team member?** Start with [docs/team-guide.md](docs/team-guide.md) (clone with Git LFS, conda env, unzip `datasets/dataset.zip`, train, run).
 
 Run everything in the team's conda environment `msa` (Python 3.12).
 

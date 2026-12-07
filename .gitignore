@@ -24,6 +24,8 @@ htmlcov/
 # Archives / large artifacts (use DVC or Google Drive)
 *.rar
 *.zip
+# built dataset, shared with Git LFS (docs/team-guide.md)
+!datasets/dataset.zip
 *.7z
 mlruns/
 *.pt

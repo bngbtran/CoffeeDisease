@@ -1,0 +1,153 @@
+# Hướng dẫn cho thành viên nhóm: lấy code, dữ liệu và chạy CoffeeDoc
+
+Tài liệu này dành cho người mới clone repo. Làm theo thứ tự từ §1 đến §5 là chạy được web demo trên máy mình. Các lệnh viết cho **cmd / Anaconda Prompt trên Windows**. Dùng Git Bash hoặc macOS/Linux thì thay `set X=Y` bằng `export X=Y`.
+
+## 1. Clone repo (cần Git LFS)
+
+File `datasets/dataset.zip` (144 MB) được lưu bằng **Git LFS**. Nếu máy chưa có Git LFS, clone về chỉ nhận được một file text nhỏ thay cho file zip.
+
+```bat
+git lfs install
+git clone https://github.com/bngbtran/CoffeeDisease.git
+cd CoffeeDisease
+git checkout dev
+git lfs pull
+```
+
+Kiểm tra: `datasets\dataset.zip` phải nặng khoảng 144 MB. Nếu chỉ vài trăm byte, nghĩa là chưa có Git LFS: cài Git LFS (<https://git-lfs.com>, Git for Windows thường đã có sẵn) rồi chạy lại `git lfs pull`.
+
+## 2. Môi trường Python (conda `msa`)
+
+Cả nhóm dùng chung một môi trường conda tên `msa` (Python 3.12). Không cài vào môi trường `base`.
+
+```bat
+conda create -n msa python=3.12 -y
+conda activate msa
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -e ".[data,vision,advisory,api]" pytest pytest-cov ruff
+```
+
+Dòng `torch` cài bản CPU, nhẹ hơn nhiều so với bản GPU. Máy có GPU NVIDIA thì bỏ `--index-url ...` để pip cài bản mặc định.
+
+Mọi lệnh Python bên dưới cần `PYTHONPATH=src`. Mỗi lần mở terminal mới, chạy:
+
+```bat
+conda activate msa
+set PYTHONPATH=src
+```
+
+## 3. Giải nén dataset
+
+Chạy từ thư mục gốc repo. Lệnh `tar` có sẵn trên Windows 10/11:
+
+```bat
+tar -xf datasets\dataset.zip
+python -m data.provenance verify
+```
+
+Kết quả đúng: `checked=10891 missing=0 modified=0 extra=0 -> OK`.
+
+Sau khi giải nén, thư mục `dataset/` có:
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `dataset/train/`, `val/`, `test/` | 7.427 / 1.487 / 1.976 ảnh 224×224, mỗi nhãn một thư mục: `healthy`, `rust`, `miner`, `phoma`, `cercospora` |
+| `dataset/metadata.csv` | Một dòng mỗi ảnh: split, nhãn, nguồn, nhóm near-duplicate, file raw gốc (`orig_relpath`, `orig_md5`), cờ chất lượng ảnh |
+| `dataset/manifest.csv.gz` | SHA-256 từng ảnh, dùng cho lệnh `verify` ở trên |
+| `dataset/README.md`, `dataset/PROVENANCE.md` | Cách dataset được làm sạch và chia, nguồn, giấy phép, cách trích dẫn |
+| `dataset/eda/` | Notebook EDA (`01_eda.ipynb`) và bảng thống kê ảnh (`image_stats.csv.gz`) |
+
+Dataset đã được làm sạch và chia sẵn: bỏ ảnh trùng và gần trùng, các ảnh gần trùng luôn nằm cùng một split để tránh rò rỉ train/test. Có thể train ngay, không cần chạy lại bước xử lý dữ liệu. Ảnh trong `dataset/` không được commit vào git (`.gitignore` đã chặn). Đừng `git add -f` chúng.
+
+## 4. Train model phân loại
+
+Thư mục `models/` không có trong git, nên mỗi người tự train hoặc xin file model từ người đã train trong nhóm.
+
+```bat
+python -m vision.train --epochs 1 --limit 64
+python -m vision.train
+```
+
+- Lệnh đầu là chạy thử nhanh (vài phút) để kiểm tra môi trường.
+- Lệnh sau là train đầy đủ, mất khoảng 1 giờ trên CPU 8 nhân.
+
+Kết quả ghi vào `models/vision/` (`model.onnx`, `model_meta.json`, `model.pt`) và MLflow (`mlflow.db`). Xem kết quả bằng `mlflow ui --backend-store-uri sqlite:///mlflow.db`. Cấu hình train nằm ở `configs/vision.yaml`.
+
+Nếu nhận file model từ người khác, chép `model.onnx` và `model_meta.json` vào `models/vision/` là đủ để chạy API.
+
+## 5. Chạy web demo
+
+```bat
+python -m uvicorn api.main:app --port 8000
+```
+
+Mở <http://localhost:8000>. Giao diện có 4 tab: Chẩn đoán, Lịch sử, Thư viện bệnh, Thống kê. API docs ở <http://localhost:8000/docs>.
+
+### Tuỳ chọn
+
+**Tách từng lá trong ảnh nhiều lá.** Cần tạo model leaf detector (OWLv2, khoảng 92 MB sau khi nén int8). Bước này tải model từ Hugging Face nên cần mạng:
+
+```bat
+pip install transformers
+python scripts\export_leaf_detector.py
+```
+
+Không có detector thì app vẫn chạy, mọi ảnh được chẩn đoán như ảnh một lá. Chẩn đoán từng lá trên ảnh chụp ngoài vườn hiện **chưa tin cậy**, xem `docs/mvp.md` §4.
+
+**Bật LLM cho phần tư vấn.** Mặc định app không dùng LLM: câu trả lời được ghép từ knowledge base. Để bật LLM chạy trên máy:
+
+1. Cài Ollama: <https://ollama.com>.
+2. Tải model: `ollama pull qwen2.5:3b-instruct`.
+3. Sao chép file mẫu: `copy .env.example .env`.
+4. Trong `.env`, đặt:
+   ```
+   LLM_PROVIDER=ollama
+   LLM_MODEL=qwen2.5:3b-instruct
+   LLM_BASE_URL=http://localhost:11434
+   LLM_TIMEOUT=120
+   ```
+
+Dùng API có key (OpenAI, Groq, OpenRouter, …) thì đặt `LLM_PROVIDER=openai`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`. **Không commit file `.env`.**
+
+**Chạy theo kiến trúc gRPC hoặc Docker, deploy lên Supabase + Render:** xem `docs/mvp.md` và `docs/deploy.md`.
+
+## 6. Kiểm tra trước khi push
+
+```bat
+ruff check src tests scripts
+ruff format --check src tests scripts
+pytest
+```
+
+Quy ước nhánh và commit message nằm trong [CONTRIBUTING.md](../CONTRIBUTING.md). Tóm tắt:
+- Làm trên `dev`.
+- Chạy `git pull --rebase origin dev` trước khi push.
+- Commit message theo dạng `feat: ...`, `fix: ...`, `docs: ...`.
+
+## 7. Dữ liệu raw (chỉ cần khi muốn build lại dataset)
+
+Bình thường **không cần** raw: `dataset.zip` đã đủ để train. Raw của 3 nguồn gộp lại là `data_raw.zip` (2,3 GB). File này vượt giới hạn của GitHub nên không có trong repo; hãy xin nhóm qua Google Drive.
+
+Muốn tự tải lại từ nguồn gốc:
+
+| Bộ | Link | Giấy phép |
+|---|---|---|
+| JMuBEN (Cercospora, Leaf rust, Phoma) | <https://data.mendeley.com/datasets/t2r6rszp5c/1> | CC BY 4.0 |
+| JMuBEN2 (Healthy, Miner) | <https://data.mendeley.com/datasets/tgv3zb82nd/1> | CC BY 4.0 |
+| Coffee leaf diseases | <https://www.kaggle.com/datasets/badasstechie/coffee-leaf-diseases> | CC BY-SA 3.0 |
+| BRACOL | <https://github.com/esgario/lara2018> (bản gốc trên Mendeley: <https://data.mendeley.com/datasets/yy2k5y8mxg/1>) | CC BY 4.0 |
+
+Build lại dataset từ raw:
+
+1. Giải nén `data_raw.zip`. Zip có thư mục gốc là `data_raw/`; đổi tên thành `raw/` và đặt ở thư mục gốc repo.
+2. Chạy:
+   ```bat
+   python -m data.build_dataset --raw raw --out dataset_build
+   python -m data.add_bracol --src raw/bracol/src/lara2018-master/classification/dataset
+   ```
+
+File `README.md` trong `data_raw.zip` ghi layout thư mục và SHA-256 của từng file tải về.
+
+## 8. Giấy phép dữ liệu
+
+Khi chia sẻ dữ liệu hoặc model ra ngoài nhóm, phải ghi công tác giả của từng bộ dữ liệu. Bộ Coffee leaf diseases dùng giấy phép **CC BY-SA 3.0**: nếu phát hành lại ảnh, kể cả ảnh đã xử lý, phải dùng cùng giấy phép đó. Trích dẫn và BibTeX có trong `dataset/PROVENANCE.md`.
