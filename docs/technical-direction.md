@@ -99,9 +99,10 @@ Luồng: `vision_gate` → (`retake` | `clarify` | `router`); `router` → `out_
 
 ## 4. Dữ liệu
 
-- **Ảnh:** JMuBEN (5 lớp, ~60k ảnh, có ảnh augment) + coffee-leaf-diseases (1.664 ảnh, multi-label, có mask). Chi tiết: [dataset/README.md](../dataset/README.md).
-- **Không commit ảnh vào git.** Version bằng DVC (stage trong `dvc.yaml`: raw → clean → processed → split).
-- **Cleaning** (theo thứ tự): loại ảnh hỏng → chuẩn hoá nhãn → khử trùng lặp (MD5 + pHash) → gắn cờ ảnh mờ/tối → kiểm tra mask → resize + xoá EXIF → group split theo pHash (70/15/15, seed 42). Phát hiện nhãn sai (cleanlab) chạy sau khi có baseline.
+- **Dataset train:** `dataset/{train,val,test}/<label>/*.jpg`, gồm 7.084 ảnh 224×224 gộp từ JMuBEN/JMuBEN2 và coffee-leaf-diseases, đã clean và chia theo nhóm trùng (không rò rỉ). Chi tiết và quyết định: [dataset/README.md](../dataset/README.md). Nguồn và giấy phép: [dataset/PROVENANCE.md](../dataset/PROVENANCE.md). EDA trên raw: [docs/data/eda-summary.md](data/eda-summary.md).
+- **Kiểm tra bản local:** `python -m data.provenance verify` (so với `dataset/manifest.csv.gz`). Raw đã xoá; build lại bằng `make data-build` sau khi tải raw về `raw/`.
+- **Không commit ảnh vào git.** Chia sẻ dataset qua Google Drive / DVC remote (riêng tư).
+- **Pipeline build** (`src/data/build_dataset.py`): chuẩn hoá nhãn → khử trùng MD5 → gán `group` (pHash bất biến lật/xoay, Hamming ≤ 4) → split theo nhóm (JMuBEN 70/15/15; coffee-leaf-diseases giữ split gốc, train → train/val 85/15) → crop vuông hoặc pad màu nền → resize 224 + xoá EXIF → gắn cờ chất lượng. Phát hiện nhãn sai (cleanlab) chạy sau khi có baseline.
 - **Test set ngoài:** test set của coffee-leaf-diseases, không dùng để train.
 - **Knowledge base:** tài liệu tiếng Việt từ nguồn chính thống (Cục BVTV, WASI, khuyến nông), lưu kèm metadata nguồn + trang.
 - **Danh mục thuốc:** trích từ Thông tư 75/2025/TT-BNNMT (+ sửa đổi 28/2026/TT-BNNMT), chỉ giữ dòng cho cà phê, có version + ngày hiệu lực.
@@ -147,3 +148,4 @@ Luồng: `vision_gate` → (`retake` | `clarify` | `router`); `router` → `out_
 3. Chọn LLM (local / API) và ngân sách.
 4. Nơi chia sẻ dataset trước khi có DVC remote.
 5. Hỏi giảng viên rubric final project chính thức.
+6. Ngưỡng macro-F1 sau baseline; báo cáo theo nguồn ảnh (JMuBEN và coffee-leaf-diseases) – xem [eda-summary §4](data/eda-summary.md).

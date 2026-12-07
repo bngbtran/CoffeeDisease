@@ -1,0 +1,39 @@
+# Mô tả dữ liệu raw và mapping nhãn. Đọc bởi src/data (EDA, build_dataset).
+# Nguồn gốc, giấy phép, cách tải lại raw: dataset/PROVENANCE.md
+#
+# Raw đã được xoá sau khi build (06-07/12/2026). Muốn build lại: tải 3 bộ nguồn về ./raw theo đúng layout
+# bên dưới rồi chạy `make data-build`.
+
+raw_root: raw
+
+# Dataset đã build (dùng để train): ImageFolder train/val/test/<label>/*.jpg, 224x224
+dataset:
+  root: dataset
+  metadata: dataset/metadata.csv
+  manifest: dataset/manifest.csv.gz
+  image_size: 224
+
+# Nhãn chuẩn dùng trong toàn bộ dự án (khớp DiseasePrediction.label, trừ "unknown").
+labels: [healthy, rust, miner, phoma, cercospora]
+
+sources:
+  jmuben:
+    path: JMuBEN
+    task: single_label        # mỗi ảnh 1 nhãn = tên thư mục
+    folders:                  # thư mục raw -> nhãn chuẩn, kèm bộ dữ liệu Mendeley gốc
+      Cerscospora: {label: cercospora, origin: JMuBEN}
+      Leaf rust:   {label: rust,       origin: JMuBEN}
+      Phoma:       {label: phoma,      origin: JMuBEN}
+      Healthy:     {label: healthy,    origin: JMuBEN2}
+      Miner:       {label: miner,      origin: JMuBEN2}
+
+  coffee_leaf_diseases:
+    path: coffee-leaf-diseases
+    task: multi_label         # 1 ảnh có thể có nhiều bệnh; tất cả = 0 nghĩa là lá khoẻ
+    label_columns: [miner, rust, phoma]
+    splits:
+      train: {images: train/images, masks: train/masks, labels: train_classes.csv}   # images/masks tương đối với path, labels tương đối với raw_root
+      test:  {images: test/images,  masks: test/masks,  labels: test_classes.csv}
+    mask_colors: mask_colors.csv   # RGB của background, leaf, miner, rust, phoma (tương đối với raw_root)
+
+image_exts: [.jpg, .jpeg, .png]

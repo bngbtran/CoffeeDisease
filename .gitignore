@@ -1,4 +1,4 @@
-# Dataset images (2.1 GB) are not stored in git - see dataset/README.md
+# Dataset images are not stored in git - see dataset/README.md (raw sources go in ./raw)
 dataset/**/*.jpg
 dataset/**/*.jpeg
 dataset/**/*.png
@@ -28,3 +28,10 @@ htmlcov/
 mlruns/
 *.pt
 *.onnx
+
+# Generated EDA / reports caches (regenerate with the notebooks)
+reports/**/*.csv.gz
+
+# Raw sources and temporary build output
+raw/
+dataset_build/
