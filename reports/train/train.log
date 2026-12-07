@@ -1,35 +1,39 @@
-epoch 1/8 loss=1.1439 val_acc=0.8070 val_macro_f1=0.7826 (274s)
-epoch 2/8 loss=0.7409 val_acc=0.9462 val_macro_f1=0.9367 (762s)
-epoch 3/8 loss=0.6452 val_acc=0.9568 val_macro_f1=0.9451 (555s)
-epoch 4/8 loss=0.6254 val_acc=0.9821 val_macro_f1=0.9876 (677s)
-epoch 5/8 loss=0.6125 val_acc=0.9895 val_macro_f1=0.9893 (477s)
-epoch 6/8 loss=0.5986 val_acc=0.9800 val_macro_f1=0.9827 (435s)
-epoch 7/8 loss=0.5967 val_acc=0.9831 val_macro_f1=0.9815 (432s)
-epoch 8/8 loss=0.5948 val_acc=0.9831 val_macro_f1=0.9815 (432s)
-early stopping at epoch 8
+epoch 1/8 loss=1.1235 val_acc=0.7451 val_macro_f1=0.7232 (288s)
+epoch 2/8 loss=0.7303 val_acc=0.9401 val_macro_f1=0.9276 (724s)
+epoch 3/8 loss=0.6315 val_acc=0.9489 val_macro_f1=0.9342 (713s)
+epoch 4/8 loss=0.6000 val_acc=0.9529 val_macro_f1=0.9410 (713s)
+epoch 5/8 loss=0.5780 val_acc=0.9697 val_macro_f1=0.9610 (760s)
+epoch 6/8 loss=0.5603 val_acc=0.9657 val_macro_f1=0.9539 (690s)
+epoch 7/8 loss=0.5480 val_acc=0.9765 val_macro_f1=0.9664 (688s)
+epoch 8/8 loss=0.5451 val_acc=0.9724 val_macro_f1=0.9610 (717s)
 D:\CoffeeDisease\src\vision\train.py:109: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
   torch.onnx.export(
 {
-  "version": "efficientnet_b0-20261207-05cf59d8",
-  "temperature": 0.35,
-  "test_accuracy": 0.9764705882352941,
-  "test_macro_f1": 0.9735084074139119,
-  "test_ece": 0.014101669718237482,
+  "version": "efficientnet_b0-20261207-dabeea73",
+  "temperature": 0.5,
+  "test_accuracy": 0.9630566801619433,
+  "test_macro_f1": 0.9452490701071735,
+  "test_ece": 0.014637627929207817,
   "by_source": {
+    "bracol": {
+      "n": 616,
+      "accuracy": 0.9431818181818182,
+      "macro_f1": 0.9288148161053845
+    },
     "cld": {
       "n": 800,
-      "accuracy": 0.97,
-      "macro_f1": 0.9682236416436824
+      "accuracy": 0.9675,
+      "macro_f1": 0.9689961969849977
     },
     "jmuben": {
       "n": 307,
-      "accuracy": 0.9739413680781759,
-      "macro_f1": 0.9733226623982927
+      "accuracy": 0.9804560260586319,
+      "macro_f1": 0.9804288192477782
     },
     "jmuben2": {
       "n": 253,
-      "accuracy": 1.0,
-      "macro_f1": 1.0
+      "accuracy": 0.9762845849802372,
+      "macro_f1": 0.99375
     }
   }
 }

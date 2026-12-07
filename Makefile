@@ -1,4 +1,4 @@
-.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock proto train serve-vision serve-api serve up down benchmark model-card
+.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock data-add-bracol proto train serve-vision serve-api serve up down benchmark model-card
 
 help:  ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -41,6 +41,12 @@ data-verify:  ## Check local dataset/ against the committed manifest
 	uv run python -m data.provenance verify
 
 data-lock:  ## Mark dataset files read-only
+	uv run python -m data.provenance lock
+
+data-add-bracol:  ## Merge BRACOL into dataset/ (raw in raw/bracol, see dataset/PROVENANCE.md), then rebuild the manifest
+	uv run python -m data.provenance unlock
+	uv run python -m data.add_bracol --src raw/bracol/src/lara2018-master/classification/dataset
+	uv run python -m data.provenance build
 	uv run python -m data.provenance lock
 
 data-unlock:  ## Remove the read-only flag from dataset files

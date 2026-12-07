@@ -15,6 +15,7 @@ SOURCE_NAME = {
     "jmuben": "JMuBEN (Kenya, ảnh hiện trường)",
     "jmuben2": "JMuBEN2 (Kenya, lá khoẻ)",
     "cld": "coffee-leaf-diseases (Brazil, nền trắng)",
+    "bracol": "BRACOL (Brazil, nguyên lá nền trắng + crop vết bệnh)",
 }
 
 
@@ -134,10 +135,11 @@ def main() -> int:
         "",
         "- Ảnh train chủ yếu đến từ Kenya (JMuBEN) và Brazil (nền trắng). Chưa có ảnh vườn cà phê Việt Nam"
         " (Robusta, Tây Nguyên), nên độ chính xác ngoài thực địa có thể thấp hơn số liệu ở trên.",
-        "- **Lối tắt theo khung hình (đã gặp khi thử ảnh thực địa):** ảnh đốm mắt cua trong data chỉ có 322 ảnh JMuBEN"
-        " chụp siêu cận bề mặt lá, không có ảnh nguyên lá. Ảnh *nguyên lá có đốm nâu tròn nhỏ* chỉ xuất hiện ở lớp Phoma"
-        " (CLD). Vì vậy một ảnh vườn chụp nguyên lá bị đốm mắt cua đã bị đoán là Phoma 98%. Lớp OOD đã chặn kết quả này,"
-        " nhưng cách sửa đúng là bổ sung ảnh nguyên lá/thực địa cho đốm mắt cua (ví dụ dataset BRACOL) rồi train lại.",
+        "- **Ảnh vườn chụp xa, nền nhiều lá vẫn ngoài phân bố dữ liệu.** Model v1 (chưa có BRACOL) học lối tắt"
+        " *nguyên lá có đốm tròn nhỏ ⇒ Phoma* vì ảnh đốm mắt cua khi đó chỉ có ảnh JMuBEN siêu cận: recall đốm mắt cua"
+        " trên lá nguyên BRACOL = 0%. Bản này thêm BRACOL nên recall đó lên 95% (21 ảnh test). Nhưng một ảnh vườn"
+        " đốm mắt cua (mặt trên lá, nhiều lá, nền đất) vẫn bị đoán sai và bị lớp OOD từ chối, vì cả 4 nguồn đều không có"
+        " ảnh kiểu này. Cần bổ sung ảnh thực địa (ưu tiên vườn Việt Nam) rồi train lại.",
         "- Một lá có thể mắc nhiều bệnh, nhưng model chỉ trả một nhãn chính (`labels_all` trong metadata"
         " chưa được dùng).",
         "- Phát hiện OOD bằng energy score chỉ là heuristic. Ảnh lá cây khác có thể vẫn bị gắn một bệnh"

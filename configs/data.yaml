@@ -36,4 +36,11 @@ sources:
       test:  {images: test/images,  masks: test/masks,  labels: test_classes.csv}
     mask_colors: mask_colors.csv   # RGB của background, leaf, miner, rust, phoma (tương đối với raw_root)
 
+  bracol:                     # gộp sau bằng src/data/add_bracol.py (không qua build_dataset)
+    path: bracol/src/lara2018-master/classification/dataset
+    task: single_label        # nhãn = predominant_stress (0 healthy, 1 miner, 2 rust, 3 phoma, 4 cercospora; 5 = không nhãn)
+    leaf_labels: dataset-full.csv
+    symptom_dirs: {1_health: healthy, 2_miner: miner, 3_rust: rust, 4_phoma: phoma, 5_cercospora: cercospora}
+    skip_symptom_prefixes: [bmin, cerc, ferr, phom]   # ảnh Digipathos lẫn trong repo, không thuộc BRACOL
+
 image_exts: [.jpg, .jpeg, .png]

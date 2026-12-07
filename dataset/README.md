@@ -1,18 +1,19 @@
 # CoffeeDoc dataset (merged, ready to train)
 
-Một dataset duy nhất, gộp từ 2 nguồn (JMuBEN/JMuBEN2 và Kaggle coffee-leaf-diseases), đã clean và chia sẵn train/val/test.
-Tạo bởi [`src/data/build_dataset.py`](../src/data/build_dataset.py) dựa trên kết quả EDA ([docs/data/eda-summary.md](../docs/data/eda-summary.md)).
+Một dataset duy nhất, gộp từ 3 nguồn (JMuBEN/JMuBEN2, Kaggle coffee-leaf-diseases, BRACOL), đã clean và chia sẵn train/val/test.
+Tạo bởi [`src/data/build_dataset.py`](../src/data/build_dataset.py) dựa trên kết quả EDA ([docs/data/eda-summary.md](../docs/data/eda-summary.md)),
+sau đó gộp thêm BRACOL bằng [`src/data/add_bracol.py`](../src/data/add_bracol.py) (07/12/2026, xem mục *BRACOL* bên dưới).
 Nguồn gốc và giấy phép: [PROVENANCE.md](PROVENANCE.md).
 
-Ảnh **không nằm trong git** (~95 MB). Repo chỉ chứa `metadata.csv`, `manifest.csv.gz` và tài liệu.
+Ảnh **không nằm trong git** (~140 MB). Repo chỉ chứa `metadata.csv`, `manifest.csv.gz` và tài liệu.
 
 ## Cấu trúc
 
 ```
 dataset/
-├── train/<label>/*.jpg     4.776 ảnh (67%)
-├── val/<label>/*.jpg         948 ảnh (13%)
-├── test/<label>/*.jpg      1.360 ảnh (19%)
+├── train/<label>/*.jpg     7.427 ảnh (68%)
+├── val/<label>/*.jpg       1.487 ảnh (14%)
+├── test/<label>/*.jpg      1.976 ảnh (18%)
 ├── metadata.csv            1 dòng / ảnh (xem bên dưới)
 ├── manifest.csv.gz         SHA-256 từng file để kiểm tra bản local
 ├── README.md, PROVENANCE.md
@@ -23,14 +24,16 @@ dataset/
 
 ## Thành phần
 
-| Nhãn | train | val | test | Tổng | Từ JMuBEN/JMuBEN2 | Từ coffee-leaf-diseases | Ảnh gốc (nhóm) |
-|---|---|---|---|---|---|---|---|
-| healthy | 522 | 98 | 242 | 862 | 62 | 800 | 112 |
-| rust | 1.210 | 236 | 276 | 1.722 | 1.042 | 680 | 553 |
-| cercospora | 225 | 48 | 49 | 322 | 322 | 0 | 79 |
-| phoma | 1.141 | 224 | 294 | 1.659 | 691 | 968 | 301 |
-| miner | 1.678 | 342 | 499 | 2.519 | 1.639 | 880 | 437 |
-| **Tổng** | **4.776** | **948** | **1.360** | **7.084** | 3.756 | 3.328 | 1.482 |
+| Nhãn | train | val | test | Tổng | JMuBEN/JMuBEN2 | coffee-leaf-diseases | BRACOL | Nhóm |
+|---|---|---|---|---|---|---|---|---|
+| healthy | 897 | 176 | 317 | 1.390 | 62 | 800 | 528 | 404 |
+| rust | 1.996 | 396 | 466 | 2.858 | 1.042 | 680 | 1.136 | 1.086 |
+| cercospora | 532 | 105 | 104 | 741 | 322 | 0 | 419 | 302 |
+| phoma | 1.700 | 331 | 428 | 2.459 | 691 | 968 | 800 | 634 |
+| miner | 2.302 | 479 | 661 | 3.442 | 1.639 | 880 | 923 | 850 |
+| **Tổng** | **7.427** | **1.487** | **1.976** | **10.890** | 3.756 | 3.328 | 3.806 | 3.061 |
+
+Bản trước khi thêm BRACOL (7.084 ảnh, cercospora chỉ 322 ảnh JMuBEN) được dùng cho model v1 (`efficientnet_b0-20261207-05cf59d8`).
 
 ## Cách tạo (quyết định đã chốt)
 
@@ -47,6 +50,7 @@ dataset/
 | Kích thước | Resize về 224×224 (Lanczos), JPEG chất lượng 95, xoá EXIF |
 | Ảnh mờ / tối / quá sáng | **Không loại**, chỉ gắn cờ `flag_*` trong metadata (ngưỡng = phân vị 1%/99% của JMuBEN) |
 | Mask | Chỉ dùng để crop, không đưa vào dataset |
+| BRACOL (thêm sau) | `full` = nguyên lá 512×256 trên nền trắng, pad vuông bằng màu nền; `symptom` = ảnh crop vết bệnh do tác giả cắt sẵn (file `<id lá>_x_y_w_h.jpg`), **luôn cùng split và cùng nhóm với lá gốc**. 62 lá không có nhãn bệnh chính (`predominant_stress = 5`) không xuất ra nhưng vẫn được chia split để crop của chúng đi theo. 9 crop không có lá gốc bị bỏ. Lá chia theo nhóm 70/15/15, seed 42. So pHash với toàn bộ ảnh đã có: **0 ảnh trùng** (gần nhất cách 6, là 2 lá khác nhau) |
 
 ## `metadata.csv`
 
@@ -55,16 +59,16 @@ dataset/
 | `path` | Đường dẫn ảnh, tương đối với `dataset/` |
 | `split`, `label` | train/val/test và nhãn chính (= tên thư mục) |
 | `labels_all` | Tất cả bệnh có trên ảnh, nối bằng `+` (VD `miner+rust`) |
-| `source` | `jmuben`, `jmuben2` hoặc `cld` (coffee-leaf-diseases) |
-| `variant` | `orig` (JMuBEN), `full` hoặc `crop` (coffee-leaf-diseases) |
+| `source` | `jmuben`, `jmuben2`, `cld` (coffee-leaf-diseases) hoặc `bracol` |
+| `variant` | `orig` (JMuBEN), `full` hoặc `crop` (coffee-leaf-diseases), `full` hoặc `symptom` (BRACOL) |
 | `group` | Nhóm ảnh gần trùng (cùng ảnh gốc). Dùng cho GroupKFold nếu cần cross-validation |
 | `orig_relpath`, `orig_md5`, `orig_width`, `orig_height` | File gốc trong bộ dữ liệu nguồn |
-| `flag_too_dark`, `flag_too_bright`, `flag_low_contrast`, `flag_blurry` | Cờ chất lượng (chỉ tính cho JMuBEN) |
+| `flag_too_dark`, `flag_too_bright`, `flag_low_contrast`, `flag_blurry` | Cờ chất lượng (BRACOL: ngưỡng phân vị 1%/99% của dataset trước khi thêm) |
 
 ## Lưu ý khi train
 
-- **Mất cân bằng:** miner 2.519 so với cercospora 322 (7,8 lần). Dùng class weight hoặc `WeightedRandomSampler`; báo cáo macro-F1 và recall từng lớp.
-- **Cercospora chỉ có ảnh JMuBEN** (79 ảnh gốc), các lớp khác có cả 2 kiểu ảnh. Model có thể học "ảnh cận cảnh ngoài vườn ⇒ không phải lá nguyên"; nên xem kết quả theo `source` (cột trong metadata).
+- **Mất cân bằng:** miner 3.442 so với cercospora 741 (4,6 lần; trước BRACOL là 7,8 lần). Dùng class weight hoặc `WeightedRandomSampler`; báo cáo macro-F1 và recall từng lớp.
+- **Trước BRACOL, Cercospora chỉ có ảnh JMuBEN siêu cận** (79 ảnh gốc). Model v1 đã học đúng lối tắt này: ảnh vườn chụp nguyên lá đốm mắt cua bị đoán Phoma 98% (xem [model card](../docs/model-card.md)). BRACOL bổ sung 147 lá nguyên + 272 crop Cercospora. Vẫn nên xem kết quả theo `source`.
 - **Shortcut màu sắc** (EDA mục 7): dùng color jitter mạnh, kiểm tra Grad-CAM.
 - **Chỉ số theo nguồn:** báo cáo riêng `test` của JMuBEN và `test` của coffee-leaf-diseases (lọc theo `source`), vì 2 kiểu ảnh rất khác nhau.
 - Nhiều ảnh JMuBEN vẫn là bản lật/chỉnh màu của nhau (3.756 file từ khoảng 1.066 ảnh gốc). Không cần augment lật/xoay thêm quá nhiều.

@@ -1,51 +1,52 @@
 {
-  "model_version": "efficientnet_b0-20261207-05cf59d8",
+  "model_version": "efficientnet_b0-20261207-dabeea73",
   "latency": {
     "no_heatmap": {
-      "p50_ms": 9.384100005263463,
-      "p95_ms": 10.297654998430517
+      "p50_ms": 8.822649993817322,
+      "p95_ms": 10.163294996891636
     },
     "with_heatmap": {
-      "p50_ms": 16.991299999062903,
-      "p95_ms": 18.473749991972
+      "p50_ms": 13.039249999565072,
+      "p95_ms": 15.400309997494332
     }
   },
   "serving_test": {
-    "n": 1360,
-    "coverage": 0.9514705882352941,
-    "abstain_rate": 0.04852941176470593,
-    "ood_rate": 0.04779411764705882,
-    "selective_accuracy": 0.9899536321483772,
+    "n": 1976,
+    "coverage": 0.9478744939271255,
+    "abstain_rate": 0.05212550607287447,
+    "ood_rate": 0.05161943319838057,
+    "selective_accuracy": 0.9775760811532301,
     "by_source_coverage": {
-      "cld": 0.96875,
-      "jmuben": 0.8762214983713354,
-      "jmuben2": 0.9881422924901185
+      "bracol": 0.9496753246753247,
+      "cld": 0.9575,
+      "jmuben": 0.9153094462540716,
+      "jmuben2": 0.9525691699604744
     }
   },
   "synthetic_ood": {
     "noise": {
-      "label": "unknown",
-      "confidence": 0.9559,
-      "is_ood": true
+      "label": "cercospora",
+      "confidence": 1.0,
+      "is_ood": false
     },
     "flat_gray": {
-      "label": "rust",
-      "confidence": 0.9793,
-      "is_ood": false
+      "label": "unknown",
+      "confidence": 0.63,
+      "is_ood": true
     },
     "flat_blue": {
       "label": "unknown",
-      "confidence": 0.5294,
+      "confidence": 0.5425,
       "is_ood": true
     },
     "stripes": {
       "label": "unknown",
-      "confidence": 0.565,
+      "confidence": 0.7009,
       "is_ood": true
     },
     "gradient": {
       "label": "unknown",
-      "confidence": 0.9471,
+      "confidence": 0.9313,
       "is_ood": true
     }
   },

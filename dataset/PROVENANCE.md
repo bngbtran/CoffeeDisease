@@ -13,6 +13,7 @@ tải lại và build lại khi cần (mục 4).
 | `JMuBEN/Cerscospora`, `JMuBEN/Leaf rust`, `JMuBEN/Phoma` | **JMuBEN** (v1) | Jennifer Jepkoech, Benson Kenduiywo, David Mugo, Edna Chebet | 26/03/2021, Mendeley Data | [10.17632/t2r6rszp5c.1](https://data.mendeley.com/datasets/t2r6rszp5c/1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 22.588 |
 | `JMuBEN/Healthy`, `JMuBEN/Miner` | **JMuBEN2** (v1) | Jennifer Jepkoech, David Mugo, Benson Kenduiywo, Edna Chebet | 26/03/2021, Mendeley Data | [10.17632/tgv3zb82nd.1](https://data.mendeley.com/datasets/tgv3zb82nd/1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 35.961 |
 | `coffee-leaf-diseases/`, `train_classes.csv`, `test_classes.csv`, `mask_colors.csv` | **Coffee leaf diseases** (Kaggle, v3) | Moses Odhiambo (`badasstechie`) | 15/10/2021, cập nhật 06/11/2021 | [kaggle.com/datasets/badasstechie/coffee-leaf-diseases](https://www.kaggle.com/datasets/badasstechie/coffee-leaf-diseases) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 1.664 ảnh + 1.664 mask |
+| `bracol/src/lara2018-master/classification/dataset/` (`leaf/`, `symptom/`, `dataset-full.csv`) | **BRACOL** (v1) | Renato A. Krohling, Guilherme J. M. Esgario, José A. Ventura (UFES) | 06/11/2019, Mendeley Data | [10.17632/yy2k5y8mxg.1](https://data.mendeley.com/datasets/yy2k5y8mxg/1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 1.747 lá + 2.130 crop vết bệnh |
 
 - **Bài báo mô tả JMuBEN / JMuBEN2:** Jepkoech J., Mugo D. M., Kenduiywo B. K., Too E. C. (2021). *Arabica coffee leaf images
   dataset for coffee leaf disease detection and classification.* Data in Brief 36:107142.
@@ -20,8 +21,13 @@ tải lại và build lại khi cần (mục 4).
 - Ảnh JMuBEN chụp lá cà phê Arabica ở Kenya, đã cắt thành ô nhỏ (chủ yếu 128×128) và **có ảnh augment** (xem EDA).
 - Mô tả trên Kaggle của coffee-leaf-diseases: "1700+ images of coffee leaves with various diseases. Has annotations and image
   masks to eliminate backgrounds." Trang Kaggle **không ghi nguồn ảnh gốc**. Kiểu ảnh (nguyên lá trên nền giấy, 2048×1024)
-  giống bộ BRACOL (Krohling et al., 2019, [10.17632/yy2k5y8mxg.1](https://data.mendeley.com/datasets/yy2k5y8mxg/1),
-  CC BY 4.0) nhưng **chưa xác nhận**; không ghi BRACOL là nguồn khi chưa đối chiếu được.
+  giống bộ BRACOL nhưng **không phải cùng ảnh**: khi gộp BRACOL (07/12/2026), so pHash 1.747 lá BRACOL với toàn bộ ảnh
+  coffee-leaf-diseases cho khoảng cách nhỏ nhất là 6 (hai lá khác nhau); không có cặp nào ≤ 4.
+- **BRACOL:** lá Arabica chụp mặt dưới bằng điện thoại trên nền trắng, Espírito Santo (Brazil); nhãn bệnh chính + mức độ
+  do chuyên gia hỗ trợ gán. Tải từ repo của chính tác giả [github.com/esgario/lara2018](https://github.com/esgario/lara2018)
+  (`classification/dataset/`) vì file zip trên Mendeley trả lỗi 502 ngày 07/12/2026; số lá và nhãn khớp mô tả Mendeley
+  (1.747 lá; crop đánh số 2.130 so với 2.147 công bố). Thư mục `symptom/` của repo còn **592 ảnh `bmin*/cerc*/ferr*/phom*`
+  lấy từ Digipathos (Embrapa)** – không thuộc BRACOL, giấy phép chưa rõ – **không dùng**.
 
 ## 2. Thông tin lấy dữ liệu
 
@@ -32,6 +38,7 @@ tải lại và build lại khi cần (mục 4).
 | Bố cục raw | Hai bộ JMuBEN và JMuBEN2 đặt chung trong `JMuBEN/` (giữ tên thư mục lớp gốc, kể cả lỗi chính tả `Cerscospora`); `coffee-leaf-diseases/{train,test}/{images,masks}`; `train_classes.csv`, `test_classes.csv`, `mask_colors.csv` ở gốc |
 | Dataset đã build | `dataset/` – 7.084 ảnh 224×224; [`manifest.csv.gz`](manifest.csv.gz) chứa SHA-256 từng file; [`metadata.csv`](metadata.csv) truy ngược mỗi ảnh về file raw (`orig_relpath`, `orig_md5`) |
 | Ngày build | 07/12/2026, `src/data/build_dataset.py` (seed 42) |
+| BRACOL | Tải 07/12/2026: `lara2018-master.zip` từ `codeload.github.com/esgario/lara2018/zip/refs/heads/master`, 117.719.838 byte, SHA-256 `b97e286d36d96cea6d49a58f36b6239fa5413c4fb5d9bd0fa0ac7b7e35be7984` (zip nhánh master, có thể đổi nếu tác giả cập nhật repo). Zip trên Mendeley: SHA-256 công bố `25a2fc973137f92caa6700b95e645a0eceeb041c3cfc1eaba853f3e1b5fdfc1f`, 164.516.964 byte. Gộp bằng `python -m data.add_bracol --src raw/bracol/src/lara2018-master/classification/dataset` → dataset 10.890 ảnh |
 
 ### Lệch so với số liệu công bố
 
@@ -48,10 +55,10 @@ tải lại và build lại khi cần (mục 4).
 
 | Giấy phép | Áp dụng cho | Nhóm phải làm |
 |---|---|---|
-| CC BY 4.0 | JMuBEN, JMuBEN2 | Ghi công tác giả + link + giấy phép trong README, báo cáo, slide và model card; ghi rõ là đã chỉnh sửa (clean, resize) |
+| CC BY 4.0 | JMuBEN, JMuBEN2, BRACOL | Ghi công tác giả + link + giấy phép trong README, báo cáo, slide và model card; ghi rõ là đã chỉnh sửa (clean, resize) |
 | CC BY-SA 3.0 | coffee-leaf-diseases | Ghi công như trên. **Share-alike:** nếu phát hành lại ảnh hoặc ảnh đã xử lý (VD: chia sẻ dataset đã clean công khai) thì phải dùng cùng giấy phép CC BY-SA. Model huấn luyện trên dữ liệu này nên ghi rõ nguồn trong model card |
 
-Dataset đã build là **tác phẩm phái sinh** của cả 3 nguồn nên phải ghi công đủ 3 nguồn. Vì có ảnh từ coffee-leaf-diseases
+Dataset đã build là **tác phẩm phái sinh** của cả 4 nguồn (JMuBEN, JMuBEN2, coffee-leaf-diseases, BRACOL) nên phải ghi công đủ 4 nguồn. Vì có ảnh từ coffee-leaf-diseases
 (CC BY-SA 3.0), nếu phát hành công khai dataset này thì phải dùng giấy phép CC BY-SA. Repo không phát hành lại ảnh (ảnh không nằm
 trong git). Khi chia sẻ cho nhóm qua DVC remote / Google Drive, để chế độ riêng tư và kèm file này.
 
@@ -78,6 +85,12 @@ trong git). Khi chia sẻ cho nhóm qua DVC remote / Google Drive, để chế �
   author = {Odhiambo, Moses}, title = {Coffee leaf diseases}, year = {2021},
   howpublished = {Kaggle, \url{https://www.kaggle.com/datasets/badasstechie/coffee-leaf-diseases}},
   note = {Version 3, CC BY-SA 3.0}
+}
+@data{krohling2019bracol,
+  author = {Krohling, Renato A. and Esgario, Guilherme J. M. and Ventura, José A.},
+  title  = {BRACOL - A Brazilian Arabica Coffee Leaf images dataset to identification and quantification of coffee diseases and pests},
+  publisher = {Mendeley Data}, version = {V1}, year = {2019},
+  doi    = {10.17632/yy2k5y8mxg.1}
 }
 ```
 
