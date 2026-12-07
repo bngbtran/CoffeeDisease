@@ -83,6 +83,8 @@ button.ghost:hover { background: var(--green-light); }
 #bar-fill { height: 100%; background: var(--green); width: 0; transition: width .5s; border-radius: 5px; }
 .label.unknown + .bar #bar-fill { background: var(--warn); }
 .topk { padding-left: 18px; margin: 8px 0; }
+.ood-note { font-size: .85rem; background: var(--warn-bg); color: var(--warn); padding: 6px 8px; border-radius: 6px; margin: 8px 0 0; }
+.ood-note:not([hidden]) + .topk { opacity: .6; }
 figure { margin: 0; }
 #heatmap-box { flex: 0 0 200px; }
 #heatmap-box img { width: 200px; height: 200px; border-radius: 8px; border: 1px solid var(--border); object-fit: cover; }

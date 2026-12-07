@@ -134,6 +134,10 @@ def main() -> int:
         "",
         "- Ảnh train chủ yếu đến từ Kenya (JMuBEN) và Brazil (nền trắng). Chưa có ảnh vườn cà phê Việt Nam"
         " (Robusta, Tây Nguyên), nên độ chính xác ngoài thực địa có thể thấp hơn số liệu ở trên.",
+        "- **Lối tắt theo khung hình (đã gặp khi thử ảnh thực địa):** ảnh đốm mắt cua trong data chỉ có 322 ảnh JMuBEN"
+        " chụp siêu cận bề mặt lá, không có ảnh nguyên lá. Ảnh *nguyên lá có đốm nâu tròn nhỏ* chỉ xuất hiện ở lớp Phoma"
+        " (CLD). Vì vậy một ảnh vườn chụp nguyên lá bị đốm mắt cua đã bị đoán là Phoma 98%. Lớp OOD đã chặn kết quả này,"
+        " nhưng cách sửa đúng là bổ sung ảnh nguyên lá/thực địa cho đốm mắt cua (ví dụ dataset BRACOL) rồi train lại.",
         "- Một lá có thể mắc nhiều bệnh, nhưng model chỉ trả một nhãn chính (`labels_all` trong metadata"
         " chưa được dùng).",
         "- Phát hiện OOD bằng energy score chỉ là heuristic. Ảnh lá cây khác có thể vẫn bị gắn một bệnh"

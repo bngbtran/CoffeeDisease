@@ -173,7 +173,8 @@ function addError(message) {
 function showPrediction(p) {
   $("result").hidden = false;
   const label = $("label");
-  label.textContent = p.label === "unknown" ? (p.is_ood ? "Không nhận ra lá cà phê" : "Chưa chắc chắn") : (LABEL_VI[p.label] || p.label_vi);
+  label.textContent = p.label === "unknown" ? (p.is_ood ? "Chưa chẩn đoán được ảnh này" : "Chưa chắc chắn") : (LABEL_VI[p.label] || p.label_vi);
+  $("ood-note").hidden = !p.is_ood;
   label.className = `label ${p.label}`;
   $("bar-fill").style.width = `${Math.round(p.confidence * 100)}%`;
   document.querySelector(".bar").setAttribute("aria-valuenow", Math.round(p.confidence * 100));
@@ -262,6 +263,7 @@ function resetSession() {
   setSession(null);
   showEmptyChat();
   $("result").hidden = true;
+  $("ood-note").hidden = true;
   $("image").value = "";
   $("preview").hidden = true;
   $("upload-hint").innerHTML = "📷 Chạm để chụp / chọn ảnh, hoặc kéo thả vào đây<br><small>JPEG/PNG, tối đa 10 MB</small>";
@@ -445,7 +447,7 @@ async function loadStats() {
     drawHBars("chart-routes", s.by_route, ROUTE_VI);
     const rows = [
       ["Ảnh chưa chắc chắn (unknown)", pct(s.unknown_rate)],
-      ["Ảnh không phải lá cà phê (OOD)", pct(s.ood_rate)],
+      ["Ảnh khác dữ liệu huấn luyện (OOD)", pct(s.ood_rate)],
       ["Độ tin cậy trung bình", pct(s.mean_confidence)],
       ["Độ trễ p50", s.latency_ms.p50 == null ? "–" : `${Math.round(s.latency_ms.p50)} ms`],
       ["Câu thuốc bị chặn (ngoài danh mục)", s.violations],

@@ -122,7 +122,8 @@ class Advisor:
         return "router"
 
     def _retake(self, state: AdvisoryState) -> dict[str, Any]:
-        text = self.prompts["retake"].format(reason="ảnh có thể không phải lá cà phê hoặc chưa đủ rõ").strip()
+        reason = "ví dụ chụp xa nhiều lá, nền phức tạp, ảnh mờ hoặc không phải lá cà phê"
+        text = self.prompts["retake"].format(reason=reason).strip()
         return {"answer": text, "route": "symptom", "messages": [{"role": "assistant", "content": text}]}
 
     def _clarify(self, state: AdvisoryState) -> dict[str, Any]:

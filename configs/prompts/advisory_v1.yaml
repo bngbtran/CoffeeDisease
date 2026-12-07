@@ -52,10 +52,11 @@ clarify: |
   Không kết luận bệnh, không nhắc tên thuốc.
 
 retake: |
-  Mình chưa nhận ra lá cà phê trong ảnh ({reason}). Bạn chụp lại giúp mình nhé:
-  - Chụp 1 lá, cận cảnh, lá chiếm phần lớn khung hình
+  Ảnh này khác với kiểu ảnh mình đã được học ({reason}), nên mình chưa kết luận để tránh chẩn đoán sai. Bạn giúp mình nhé:
+  - Chụp lại 1 lá, cận cảnh vùng có vết bệnh, lá chiếm phần lớn khung hình
   - Đủ sáng, tránh ngược sáng, không rung tay
   - Nếu vết bệnh ở mặt dưới lá, chụp cả mặt dưới
+  - Hoặc mô tả triệu chứng bằng chữ (màu, hình dạng vết bệnh, vị trí trên lá) để mình tư vấn
 
 out_of_scope: |
   Xin lỗi, mình chỉ hỗ trợ các câu hỏi về bệnh và cách chăm sóc cây cà phê.
