@@ -27,7 +27,7 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[data,vision,advisory,api]" pytest pytest-cov ruff
 ```
 
-Dòng `torch` cài bản CPU, nhẹ hơn nhiều so với bản GPU. Máy có GPU NVIDIA thì bỏ `--index-url ...` để pip cài bản mặc định.
+Dòng `torch` cài bản CPU, nhẹ hơn nhiều so với bản GPU. Máy có GPU NVIDIA thì cài bản CUDA: `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128` (trên Windows, `pip install torch` không kèm `--index-url` chỉ cài bản CPU).
 
 Mọi lệnh Python bên dưới cần `PYTHONPATH=src`. Mỗi lần mở terminal mới, chạy:
 
