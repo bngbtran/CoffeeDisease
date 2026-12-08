@@ -32,5 +32,5 @@ serving:
   grpc_port: 50051
 
 mlflow:
-  tracking_uri: sqlite:///mlflow.db   # artifacts: ./mlruns (cả 2 không commit)
+  tracking_uri: sqlite:///mlflow.db   # artifacts: ./mlruns (đường dẫn tương đối, cả 2 có trong git)
   experiment: coffeedoc-vision

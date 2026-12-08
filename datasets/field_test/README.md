@@ -10,8 +10,8 @@ Chạy: `make field-test` (hoặc `PYTHONPATH=src python -m vision.field_eval`).
 ## Ảnh
 
 - 11 ảnh nhóm gửi để thử (08/12/2026). Ít nhất ảnh 8 và 9 lấy từ trang web (có logo của trang).
-- **Ảnh không có trong git**, vì là ảnh của người khác. Xin thư mục `images/` từ nhóm. Cột `md5` trong
-  `labels.csv` giúp kiểm tra đúng ảnh.
+- Ảnh nằm trong `images/` (có trong git từ 08/12/2026). Ảnh là của người khác, nên chỉ dùng nội bộ để test. Cột
+  `md5` trong `labels.csv` giúp kiểm tra đúng ảnh.
 - **Chỉ dùng để test, không bao giờ dùng để train hay làm nền augment.** Nếu dùng, số liệu trên bộ này mất ý nghĩa.
 
 ## Nhãn (`labels.csv`)

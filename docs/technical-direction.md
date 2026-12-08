@@ -101,7 +101,7 @@ Luồng: `vision_gate` → (`retake` | `clarify` | `router`); `router` → `out_
 
 - **Dataset train:** `dataset/{train,val,test}/<label>/*.jpg`, gồm 10.890 ảnh 224×224 gộp từ JMuBEN/JMuBEN2, coffee-leaf-diseases và BRACOL, đã clean và chia theo nhóm trùng (không rò rỉ; kiểm tra độc lập bằng ORB: 0/3.426 ảnh val/test trùng cảnh với train). Chi tiết và quyết định: [dataset/README.md](../dataset/README.md). Nguồn và giấy phép: [dataset/PROVENANCE.md](../dataset/PROVENANCE.md). EDA trên raw: [docs/data/eda-summary.md](data/eda-summary.md).
 - **Kiểm tra bản local:** `python -m data.provenance verify` (so với `dataset/manifest.csv.gz`). Raw đã xoá; build lại bằng `make data-build` sau khi tải raw về `raw/`.
-- **Không commit ảnh vào git.** Chia sẻ dataset qua Google Drive / DVC remote (riêng tư).
+- **Ảnh dataset đã chia có trong git** (từ 08/12/2026), bản nén ở `datasets/dataset.zip` (Git LFS). Ảnh raw không commit, chia sẻ qua Google Drive.
 - **Pipeline build** (`src/data/build_dataset.py`): chuẩn hoá nhãn → khử trùng MD5 → gán `group` (pHash bất biến lật/xoay, Hamming ≤ 4) → gom nhóm lại các bản sao bị dịch/zoom/đổi màu mà pHash bỏ sót (`src/data/regroup.py`, `make data-regroup`: ứng viên theo đặc trưng ImageNet, xác minh bằng ORB + RANSAC) → split theo nhóm (JMuBEN 70/15/15; coffee-leaf-diseases giữ split gốc, train → train/val 85/15) → crop vuông hoặc pad màu nền → resize 224 + xoá EXIF → gắn cờ chất lượng. Phát hiện nhãn sai (cleanlab) chạy sau khi có baseline.
 - **Test set ngoài:** test set của coffee-leaf-diseases, không dùng để train.
 - **Knowledge base:** tài liệu tiếng Việt từ nguồn chính thống (Cục BVTV, WASI, khuyến nông), lưu kèm metadata nguồn + trang.

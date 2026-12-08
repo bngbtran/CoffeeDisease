@@ -2,7 +2,7 @@
 
 The regular test set comes from the same sources as train (leaves on white paper, JMuBEN close-ups), so it
 says nothing about photos taken in a garden. This set does, even though it is tiny. Labels are in
-datasets/field_test/labels.csv (see the README there). The images are not in git.
+datasets/field_test/labels.csv (see the README there).
 
 Usage: PYTHONPATH=src python -m vision.field_eval [--model-dir DIR] [--out reports/vision/field_test.json]
 """
@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     labels = pd.read_csv(args.dir / "labels.csv")
     missing = [f for f in labels["file"] if not (args.dir / "images" / f).exists()]
     if missing:
-        print(f"{len(missing)} images missing in {args.dir / 'images'}: not in git, see the README there")
+        print(f"{len(missing)} images missing in {args.dir / 'images'}: see the README there")
         return 1
 
     from vision.detector import load_detector

@@ -6,7 +6,8 @@ sau đó gộp thêm BRACOL bằng [`src/data/add_bracol.py`](../src/data/add_br
 rồi **gom nhóm lại và chia lại split** bằng [`src/data/regroup.py`](../src/data/regroup.py) (08/12/2026, xem mục *Gom nhóm lại* bên dưới).
 Nguồn gốc và giấy phép: [PROVENANCE.md](PROVENANCE.md).
 
-Ảnh **không nằm trong git** (~140 MB). Repo chỉ chứa `metadata.csv`, `near_duplicates.csv`, `manifest.csv.gz` và tài liệu.
+Ảnh (~140 MB) **nằm trong git** từ 08/12/2026, cùng với `metadata.csv`, `near_duplicates.csv`, `manifest.csv.gz`,
+`eda/` và tài liệu. Bản nén của cả thư mục là `datasets/dataset.zip` (Git LFS).
 
 ## Cấu trúc
 

@@ -70,8 +70,9 @@ Lệnh thường dùng (Linux/macOS/WSL có `make`; trên Windows chạy lệnh 
 
 ## 4. Không commit
 
-- Ảnh / dataset (`dataset/**/*.jpg|png`), file nén (`*.rar`, `*.zip`): dùng DVC hoặc Google Drive.
-- Model (`*.pt`, `*.onnx`), thư mục `mlruns/`: lưu trên MLflow.
+- Dữ liệu raw (`raw/`), file nén khác (`*.rar`, `*.zip`, trừ `datasets/dataset.zip`): dùng Google Drive.
+- Ảnh dataset, model (`models/vision*/`), `mlflow.db` và `mlruns/` đã có trong git từ 08/12/2026 (file `.onnx`,
+  `.pt` qua Git LFS). Chỉ commit lại khi thật sự thay đổi: dataset build lại, hoặc model mới tốt hơn model đang có.
 - Secrets: `.env`. Hook `detect-private-key` và `check-added-large-files` (> 5 MB) sẽ chặn.
 
 ## 5. Tài liệu liên quan

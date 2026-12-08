@@ -1,10 +1,4 @@
-# Dataset images are not stored in git - see dataset/README.md (raw sources go in ./raw)
-dataset/**/*.jpg
-dataset/**/*.jpeg
-dataset/**/*.png
-dataset/**/*.JPG
-dataset/**/*.JPEG
-dataset/**/*.PNG
+# Dataset images ARE in git (same files as datasets/dataset.zip); raw sources go in ./raw and stay local
 
 # Python
 __pycache__/
@@ -17,7 +11,6 @@ venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.coverage
 htmlcov/
 .ipynb_checkpoints/
 
@@ -26,12 +19,11 @@ htmlcov/
 *.zip
 # built dataset, shared with Git LFS (docs/team-guide.md)
 !datasets/dataset.zip
-# field photos belong to their authors: only labels.csv + README are in git
-datasets/field_test/images/
 *.7z
-mlruns/
 *.pt
 *.onnx
+# MLflow history is in git (mlflow.db + mlruns/, artifact paths are relative to the repo root)
+!mlruns/**/*.onnx
 
 # Generated EDA / reports caches (regenerate with the notebooks)
 reports/**/*.csv.gz
@@ -46,7 +38,3 @@ models/*
 !models/vision*/
 !models/vision*/*.onnx
 !models/vision*/*.pt
-mlflow.db
-
-# Local API database
-data/*.db

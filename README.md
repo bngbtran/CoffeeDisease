@@ -20,8 +20,10 @@ deploy) nằm ở [docs/team-guide.md](docs/team-guide.md).
 
 ### 1. Lấy code và dataset
 
-Dataset đã build (`datasets/dataset.zip`, 144 MB) và model đã train (`models/`, 93 MB) được lưu bằng **Git LFS**.
-Máy cần cài Git LFS, nếu không bạn chỉ nhận được những file text nhỏ thay cho file thật.
+Repo chứa đủ mọi thứ để chạy, trừ dữ liệu raw: ảnh dataset đã chia (`dataset/`), ảnh thực địa, model đã train
+(`models/`) và lịch sử train MLflow (`mlflow.db`, `mlruns/`). File lớn (`datasets/dataset.zip`, các file `.onnx`,
+`.pt`) được lưu bằng **Git LFS**. Máy cần cài Git LFS, nếu không bạn chỉ nhận được những file text nhỏ thay cho file
+thật.
 
 Clone mới:
 
@@ -33,13 +35,23 @@ git checkout TuNV_Dev
 git lfs pull
 ```
 
-Đã có repo trên máy:
+Đã có repo trên máy (cần môi trường `msa` ở bước 2):
 
 ```bat
+set PYTHONPATH=src
+python -m data.provenance unlock
+rmdir /s /q dataset\train dataset\val dataset\test datasets\field_test\images mlruns
+del mlflow.db data\coffeedoc.db .coverage
 git fetch origin
 git checkout TuNV_Dev
+git pull
 git lfs pull
 ```
+
+Từ 08/12/2026, ảnh dataset, ảnh thực địa và lịch sử MLflow đã nằm trong git. Bản đã giải nén hoặc nhận riêng trước
+đó phải xoá trước khi pull (hai dòng `rmdir`, `del` ở trên), nếu không git báo `untracked working tree files would be
+overwritten` và dừng. Dòng nào báo "cannot find" thì bỏ qua. Đã tự train và muốn giữ lịch sử MLflow của mình thì đổi
+tên `mlflow.db` và `mlruns` thay vì xoá.
 
 Kiểm tra: `datasets\dataset.zip` phải nặng khoảng 144 MB, `models\vision\model.onnx` khoảng 16 MB.
 
@@ -63,22 +75,12 @@ conda activate msa
 set PYTHONPATH=src
 ```
 
-### 3. Giải nén dataset
+### 3. Kiểm tra dataset
 
-**Lần đầu:**
-
-```bat
-tar -xf datasets\dataset.zip
-python -m data.provenance verify
-```
-
-**Đã giải nén bản cũ trước ngày 08/12/2026:** dataset đã được chia lại nên phải xoá ảnh cũ trước. Nếu giải nén đè
-lên, ảnh cũ vẫn nằm ở split cũ và `verify` sẽ báo thừa file.
+Ảnh đã có sẵn trong `dataset/train`, `val`, `test` ngay sau khi clone, **không cần giải nén**. `datasets/dataset.zip`
+chứa đúng các file đó, để chia sẻ qua Drive hoặc USB khi cần.
 
 ```bat
-python -m data.provenance unlock
-rmdir /s /q dataset\train dataset\val dataset\test
-tar -xf datasets\dataset.zip
 python -m data.provenance verify
 ```
 
@@ -125,7 +127,7 @@ python scripts\model_card.py
 
 Ba lệnh này lần lượt:
 - Đo độ trễ và tỉ lệ từ chối trên test.
-- Chấm model trên ảnh chụp ngoài vườn. Ảnh không có trong git, xin thư mục `datasets\field_test\images\` từ nhóm.
+- Chấm model trên 11 ảnh chụp ngoài vườn trong `datasets\field_test\images\`.
 - Sinh lại [docs/model-card.md](docs/model-card.md).
 
 ### 5. Chạy web demo
@@ -213,7 +215,7 @@ Bộ "lá test chuyển sang nền vườn" dùng cùng cách tạo nền với 
   model card.
 - Cách chấm: **đúng**, **từ chối** (`unknown`, người dùng còn biết để hỏi chuyên gia), hoặc **sai** (tự tin đưa ra một
   bệnh sai, đây là lỗi nguy hiểm nhất).
-- Ảnh không có trong git vì là ảnh của người khác, một số có logo trang web.
+- Ảnh là của người khác (một số có logo trang web), chỉ dùng để test, không dùng để train.
 - **Nhãn hiện là nhãn tạm, chưa được chuyên gia xác nhận.**
 
 ### 4. Theo dõi overfitting khi train ([src/vision/train.py](src/vision/train.py))
@@ -260,9 +262,10 @@ protos/        hợp đồng gRPC
 tests/         test unit/ và integration/
 docs/          tài liệu thiết kế, model card, hướng dẫn nhóm
 notebooks/     chỉ để khám phá
-dataset/       dữ liệu (ảnh không có trong git, xem dataset/README.md)
+dataset/       dataset đã chia: ảnh 224×224, metadata, manifest, EDA (xem dataset/README.md)
 datasets/      dataset.zip (Git LFS) và field_test/ (nhãn ảnh thực địa)
 models/        model đã train (Git LFS): vision/ là model chính, vision_noswap/ và vision_oldsplit/ để so sánh
+mlflow.db      lịch sử train MLflow, artifact trong mlruns/ (xem bằng mlflow ui)
 ```
 
 Docker: `docker compose up --build` (api + vision gRPC). Deploy (Supabase Postgres + Render):
