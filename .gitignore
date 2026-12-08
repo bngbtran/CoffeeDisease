@@ -40,8 +40,12 @@ reports/**/*.csv.gz
 raw/
 dataset_build/
 
-# Trained models (tracked in MLflow / shared separately)
-models/
+# Trained models: models/vision*/ are shared with Git LFS (.gitattributes);
+# anything else under models/ (smoke runs, detector) stays local
+models/*
+!models/vision*/
+!models/vision*/*.onnx
+!models/vision*/*.pt
 mlflow.db
 
 # Local API database

@@ -1,8 +1,9 @@
 """Train, calibrate, evaluate and export the leaf-disease classifier.
 
-    python -m vision.train [--config configs/vision.yaml] [--epochs N]
+    python -m vision.train [--config configs/vision.yaml] [--epochs N] [--out-dir DIR]
 
-Outputs (``serving.model_dir``, default ``models/vision/``):
+Outputs (``--out-dir``, else ``serving.model_dir`` = ``models/vision/``; a ``--limit`` smoke test
+writes to ``models/smoke/`` so it never replaces the model committed in git):
     model.pt          best checkpoint (state_dict)
     model.onnx        exported network, outputs ``logits`` and ``features`` (for CAM)
     model_meta.json   version, labels, temperature, thresholds, metrics
@@ -173,12 +174,25 @@ def evaluate_split(
     return report
 
 
+SMOKE_DIR = Path("models/smoke")  # gitignored, unlike models/vision*/
+
+
+def output_dir(cfg: dict[str, Any], out_dir: Path | None, limit: int | None) -> Path:
+    """Where to write the model: explicit ``--out-dir``, else the smoke dir for ``--limit``, else serving."""
+    if out_dir is not None:
+        return out_dir
+    return SMOKE_DIR if limit else Path(cfg["serving"]["model_dir"])
+
+
 def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     parser = argparse.ArgumentParser(description="Train the coffee leaf classifier")
     parser.add_argument("--config", type=Path, default=Path("configs/vision.yaml"))
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--limit", type=int, default=None, help="use only N images per split (smoke test)")
     parser.add_argument("--device", default="auto", help="auto (cuda if available) | cpu | cuda")
+    parser.add_argument(
+        "--out-dir", type=Path, default=None, help=f"default: serving.model_dir, or {SMOKE_DIR} with --limit"
+    )
     args = parser.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -236,8 +250,9 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
 
     mlflow.set_tracking_uri(cfg["mlflow"]["tracking_uri"])
     mlflow.set_experiment(cfg["mlflow"]["experiment"])
-    out_dir = Path(cfg["serving"]["model_dir"])
+    out_dir = output_dir(cfg, args.out_dir, args.limit)
     out_dir.mkdir(parents=True, exist_ok=True)
+    print(f"output: {out_dir}", flush=True)
 
     with mlflow.start_run() as run:
         mlflow.log_params(

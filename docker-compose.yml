@@ -2,7 +2,7 @@
 #   docker compose up --build                      -> api (with web UI) + vision
 #   docker compose --profile db up --build         -> + postgres (set DATABASE_URL in .env)
 #   docker compose --profile monitoring up         -> + prometheus (http://localhost:9090)
-# Train first (make train) so that models/vision/model.onnx exists.
+# models/vision/model.onnx comes from Git LFS (git lfs pull) or from make train.
 services:
   vision:
     build: { context: ., dockerfile: infra/docker/Dockerfile.vision }

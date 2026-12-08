@@ -4,7 +4,7 @@ Tài liệu này dành cho người mới clone repo. Làm theo thứ tự từ 
 
 ## 1. Clone repo (cần Git LFS)
 
-File `datasets/dataset.zip` (144 MB) được lưu bằng **Git LFS**. Nếu máy chưa có Git LFS, clone về chỉ nhận được một file text nhỏ thay cho file zip.
+File `datasets/dataset.zip` (144 MB) và các model đã train trong `models/` (93 MB) được lưu bằng **Git LFS**. Nếu máy chưa có Git LFS, clone về chỉ nhận được những file text nhỏ thay cho file thật.
 
 ```bat
 git lfs install
@@ -14,7 +14,7 @@ git checkout dev
 git lfs pull
 ```
 
-Kiểm tra: `datasets\dataset.zip` phải nặng khoảng 144 MB. Nếu chỉ vài trăm byte, nghĩa là chưa có Git LFS: cài Git LFS (<https://git-lfs.com>, Git for Windows thường đã có sẵn) rồi chạy lại `git lfs pull`.
+Kiểm tra: `datasets\dataset.zip` phải nặng khoảng 144 MB, `models\vision\model.onnx` khoảng 16 MB. Nếu chỉ vài trăm byte, nghĩa là chưa có Git LFS: cài Git LFS (<https://git-lfs.com>, Git for Windows thường đã có sẵn) rồi chạy lại `git lfs pull`.
 
 ## 2. Môi trường Python (conda `msa`)
 
@@ -74,24 +74,33 @@ Sau khi giải nén, thư mục `dataset/` có:
 
 Dataset đã được làm sạch và chia sẵn: bỏ ảnh trùng và gần trùng, các ảnh gần trùng luôn nằm cùng một split để tránh rò rỉ train/test. Có thể train ngay, không cần chạy lại bước xử lý dữ liệu. Ảnh trong `dataset/` không được commit vào git (`.gitignore` đã chặn). Đừng `git add -f` chúng.
 
-## 4. Train model phân loại
+## 4. Model phân loại
 
-Thư mục `models/` không có trong git, nên mỗi người tự train hoặc xin file model từ người đã train trong nhóm.
+Model đã train có sẵn trong git (Git LFS, tải về cùng `git lfs pull` ở §1), nên **có thể bỏ qua bước train** và chạy
+web demo ngay:
+- `models/vision/`: model chính, API dùng mặc định.
+- `models/vision_noswap/`, `models/vision_oldsplit/`: hai model cũ để so sánh (không thay nền; dataset chia cũ).
+
+Mỗi thư mục có `model.onnx`, `model.pt` và `model_meta.json`. Kết quả từng model xem README, mục "Cải tiến".
+
+Muốn train lại:
 
 ```bat
 python -m vision.train --epochs 1 --limit 64
 python -m vision.train
 ```
 
-- Lệnh đầu là chạy thử nhanh (vài phút) để kiểm tra môi trường.
+- Lệnh đầu là chạy thử nhanh (vài phút) để kiểm tra môi trường. Kết quả ghi vào `models/smoke/` (không có trong git).
 - Lệnh sau là train đầy đủ: khoảng 1 giờ trên CPU 8 nhân, khoảng 5 phút trên GPU NVIDIA (cần torch bản CUDA; dòng
   đầu tiên in ra `device: cuda`).
+- Train đầy đủ ghi đè `models/vision/`. Muốn giữ model trong git, thêm `--out-dir models/thu_nghiem`. Lỡ ghi đè thì
+  khôi phục bằng `git checkout -- models/vision`. Chỉ commit model mới khi kết quả tốt hơn.
 - Kiểm tra model trên ảnh chụp ngoài vườn: `python -m vision.field_eval`. Ảnh không có trong git: xin thư mục
   `datasets/field_test/images/` từ nhóm (xem [datasets/field_test/README.md](../datasets/field_test/README.md)).
 
-Kết quả ghi vào `models/vision/` (`model.onnx`, `model_meta.json`, `model.pt`) và MLflow (`mlflow.db`). Xem kết quả bằng `mlflow ui --backend-store-uri sqlite:///mlflow.db`. Cấu hình train nằm ở `configs/vision.yaml`.
+Kết quả ghi vào thư mục model (`model.onnx`, `model_meta.json`, `model.pt`) và MLflow (`mlflow.db`). Xem kết quả bằng `mlflow ui --backend-store-uri sqlite:///mlflow.db`. Cấu hình train nằm ở `configs/vision.yaml`.
 
-Nếu nhận file model từ người khác, chép `model.onnx` và `model_meta.json` vào `models/vision/` là đủ để chạy API.
+API chỉ cần `model.onnx` và `model_meta.json` trong `models/vision/`.
 
 ## 5. Chạy web demo
 

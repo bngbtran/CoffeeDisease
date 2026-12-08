@@ -20,8 +20,8 @@ deploy) nằm ở [docs/team-guide.md](docs/team-guide.md).
 
 ### 1. Lấy code và dataset
 
-Dataset đã build nằm trong `datasets/dataset.zip` (144 MB) và được lưu bằng **Git LFS**. Máy cần cài Git LFS, nếu
-không bạn chỉ nhận được một file text nhỏ.
+Dataset đã build (`datasets/dataset.zip`, 144 MB) và model đã train (`models/`, 93 MB) được lưu bằng **Git LFS**.
+Máy cần cài Git LFS, nếu không bạn chỉ nhận được những file text nhỏ thay cho file thật.
 
 Clone mới:
 
@@ -41,7 +41,7 @@ git checkout TuNV_Dev
 git lfs pull
 ```
 
-Kiểm tra: `datasets\dataset.zip` phải nặng khoảng 144 MB.
+Kiểm tra: `datasets\dataset.zip` phải nặng khoảng 144 MB, `models\vision\model.onnx` khoảng 16 MB.
 
 ### 2. Môi trường Python (conda `msa`, Python 3.12)
 
@@ -84,22 +84,35 @@ python -m data.provenance verify
 
 Kết quả đúng: `checked=10892 missing=0 modified=0 extra=0 -> OK`.
 
-### 4. Train model phân loại
+### 4. Model đã train (có sẵn) và train lại
 
-Thư mục `models/` không có trong git. Mỗi người tự train, hoặc xin hai file `model.onnx` và `model_meta.json` rồi chép
-vào `models/vision/`.
+Model đã train có sẵn trong git (Git LFS), **không cần train** để chạy web demo hay đánh giá:
+
+| Thư mục | Model | Dùng để |
+|---|---|---|
+| `models/vision/` | `efficientnet_b0-20261208-f303eeaf`: dataset chia lại + thay nền | **Model chính**, API và các script đánh giá dùng mặc định |
+| `models/vision_noswap/` | `efficientnet_b0-20261208-73ffd17f`: dataset chia lại, không thay nền | So sánh tác dụng của bước thay nền |
+| `models/vision_oldsplit/` | `efficientnet_b0-20261208-c3a5b6da`: dataset chia cũ (còn rò rỉ) | So sánh trước / sau khi gom nhóm lại |
+
+Mỗi thư mục có `model.onnx` (chạy inference), `model.pt` (trọng số PyTorch) và `model_meta.json` (nhãn, ngưỡng,
+kết quả train / val / test). Kết quả chi tiết xem [docs/model-card.md](docs/model-card.md).
+
+Muốn train lại:
 
 ```bat
 python -m vision.train --epochs 1 --limit 64
 python -m vision.train
 ```
 
-- Lệnh đầu là chạy thử nhanh (vài phút) để kiểm tra môi trường.
+- Lệnh đầu là chạy thử nhanh (vài phút) để kiểm tra môi trường. Kết quả ghi vào `models/smoke/` (không có trong git),
+  nên không ghi đè model chính.
 - Lệnh sau train đầy đủ: khoảng 5 phút trên GPU, khoảng 1 giờ trên CPU 8 nhân. Dòng đầu tiên in `device: cuda`
   hoặc `device: cpu`.
+- Train đầy đủ **ghi đè `models/vision/`**. Muốn giữ model trong git, thêm `--out-dir models/thu_nghiem`. Lỡ ghi đè
+  thì khôi phục bằng `git checkout -- models/vision`. Chỉ commit model mới khi kết quả tốt hơn.
 - Mỗi epoch in ra `loss`, `val_loss`, `val_acc`. Cuối cùng in accuracy và loss của train / val / test. Nhìn khoảng
   cách giữa chúng để biết model có overfit không.
-- Kết quả ghi vào `models/vision/` và MLflow (`mlflow.db`). Xem bằng
+- Kết quả ghi vào thư mục model và MLflow (`mlflow.db`). Xem bằng
   `mlflow ui --backend-store-uri sqlite:///mlflow.db`. Cấu hình train nằm ở `configs/vision.yaml`.
 
 Đánh giá thêm (tuỳ chọn):
@@ -249,6 +262,7 @@ docs/          tài liệu thiết kế, model card, hướng dẫn nhóm
 notebooks/     chỉ để khám phá
 dataset/       dữ liệu (ảnh không có trong git, xem dataset/README.md)
 datasets/      dataset.zip (Git LFS) và field_test/ (nhãn ảnh thực địa)
+models/        model đã train (Git LFS): vision/ là model chính, vision_noswap/ và vision_oldsplit/ để so sánh
 ```
 
 Docker: `docker compose up --build` (api + vision gRPC). Deploy (Supabase Postgres + Render):

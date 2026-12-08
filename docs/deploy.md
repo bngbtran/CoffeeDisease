@@ -6,7 +6,7 @@ Mục tiêu: chạy bản MVP trên Internet, miễn phí, không cần quản t
 |---|---|---|
 | Database (lịch sử hội thoại, request log, feedback) | **Supabase** (Postgres, gói free) | Code dùng SQLAlchemy, chỉ cần `DATABASE_URL` |
 | API + web UI + model ONNX | **Render** web service (Docker, gói free) | Có thể thay bằng Railway, Koyeb, Fly.io: cùng một Dockerfile |
-| File model | **GitHub Release** của repo | `models/` không commit vào git; API tự tải lần đầu qua `VISION_MODEL_URL` |
+| File model | **GitHub Release** của repo | Image Docker không chứa model (`models/` trong git là file Git LFS); API tự tải lần đầu qua `VISION_MODEL_URL` |
 
 Chọn Supabase thay MongoDB vì dữ liệu ở đây có dạng bảng (request, message, feedback) và code đã dùng SQLAlchemy. Dev dùng SQLite, production dùng Postgres mà không phải sửa code. Supabase còn có sẵn SQL editor để xem và xuất dữ liệu phục vụ đánh giá.
 
@@ -26,7 +26,7 @@ Kiểm tra từ máy local: `DATABASE_URL=<uri> make serve-api`, rồi mở <htt
 
 ## 2. Upload model
 
-Sau khi `make train` (và `make benchmark model-card`):
+Model lấy từ `models/vision/` (có sẵn trong git qua Git LFS, hoặc sau khi `make train`, `make benchmark model-card`):
 
 ```bash
 gh release create model-v1 models/vision/model.onnx models/vision/model_meta.json \

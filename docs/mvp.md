@@ -8,7 +8,7 @@ Dùng môi trường conda `msa`. Các lệnh chạy từ thư mục gốc repo.
 
 ```bash
 conda activate msa
-make train          # ~1 giờ trên CPU 8 nhân; ghi models/vision/{model.pt,model.onnx,model_meta.json} + MLflow (mlflow.db)
+make train          # tuỳ chọn: models/vision/ đã có trong git (LFS). ~1 giờ trên CPU 8 nhân; ghi đè models/vision/ + MLflow
 make serve-api      # http://localhost:8000 (web UI) – Vision chạy in-process khi VISION_GRPC_ADDR rỗng
 ```
 
@@ -19,7 +19,7 @@ make serve-vision                               # gRPC :50051
 VISION_GRPC_ADDR=localhost:50051 make serve-api
 ```
 
-Hoặc dùng Docker (cần train trước để có `models/vision/model.onnx`):
+Hoặc dùng Docker (cần `models/vision/model.onnx`: `git lfs pull` hoặc train):
 
 ```bash
 docker compose up --build                       # api + vision

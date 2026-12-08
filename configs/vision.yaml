@@ -26,7 +26,7 @@ train:
                                # Không có bước này, model coi "nền vườn" là phoma (datasets/field_test). 0 = tắt
 
 serving:
-  model_dir: models/vision     # model.onnx + model_meta.json (không commit)
+  model_dir: models/vision     # model.onnx + model_meta.json (Git LFS). Train --limit ghi vào models/smoke
   confidence_threshold: 0.60   # < ngưỡng -> label "unknown"
   ood_quantile: 0.95           # ngưỡng energy = phân vị 95% trên val (5% ảnh hợp lệ bị coi là OOD)
   grpc_port: 50051
