@@ -12,6 +12,9 @@ Người dùng tải ảnh lá cà phê lên.
 - [Cải tiến ngày 08/12/2026 (nhánh `TuNV_Dev`)](#cải-tiến-ngày-08122026-nhánh-tunv_dev)
 - [Cấu trúc repo](#cấu-trúc-repo)
 
+**Pull về mà thiếu file?** Đọc [AGENTS.md](AGENTS.md). File này ghi repo có gì, cách kiểm tra đã đủ chưa, thứ gì nằm
+ngoài repo và phải xin ai. AI assistant (Claude Code, Codex, Cursor, …) tự đọc file này khi mở repo.
+
 ## Chạy dự án
 
 Các lệnh dưới đây chạy trong **cmd / Anaconda Prompt trên Windows**, từ thư mục gốc repo. Dùng Git Bash, macOS hoặc
