@@ -1,39 +1,45 @@
-epoch 1/8 loss=1.1235 val_acc=0.7451 val_macro_f1=0.7232 (288s)
-epoch 2/8 loss=0.7303 val_acc=0.9401 val_macro_f1=0.9276 (724s)
-epoch 3/8 loss=0.6315 val_acc=0.9489 val_macro_f1=0.9342 (713s)
-epoch 4/8 loss=0.6000 val_acc=0.9529 val_macro_f1=0.9410 (713s)
-epoch 5/8 loss=0.5780 val_acc=0.9697 val_macro_f1=0.9610 (760s)
-epoch 6/8 loss=0.5603 val_acc=0.9657 val_macro_f1=0.9539 (690s)
-epoch 7/8 loss=0.5480 val_acc=0.9765 val_macro_f1=0.9664 (688s)
-epoch 8/8 loss=0.5451 val_acc=0.9724 val_macro_f1=0.9610 (717s)
-D:\CoffeeDisease\src\vision\train.py:109: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
-  torch.onnx.export(
+device: cuda
+epoch 1/8 loss=1.1381 val_loss=0.7179 val_acc=0.7849 val_macro_f1=0.7635 (64s)
+epoch 2/8 loss=0.7569 val_loss=0.3252 val_acc=0.9145 val_macro_f1=0.8952 (42s)
+epoch 3/8 loss=0.6342 val_loss=0.2985 val_acc=0.9274 val_macro_f1=0.9075 (29s)
+epoch 4/8 loss=0.6130 val_loss=0.2819 val_acc=0.9335 val_macro_f1=0.9125 (21s)
+epoch 5/8 loss=0.5821 val_loss=0.3193 val_acc=0.9199 val_macro_f1=0.8957 (21s)
+epoch 6/8 loss=0.5652 val_loss=0.2856 val_acc=0.9335 val_macro_f1=0.9202 (20s)
+epoch 7/8 loss=0.5583 val_loss=0.2927 val_acc=0.9355 val_macro_f1=0.9213 (20s)
+epoch 8/8 loss=0.5549 val_loss=0.3001 val_acc=0.9322 val_macro_f1=0.9209 (20s)
 {
-  "version": "efficientnet_b0-20261207-dabeea73",
-  "temperature": 0.5,
-  "test_accuracy": 0.9630566801619433,
-  "test_macro_f1": 0.9452490701071735,
-  "test_ece": 0.014637627929207817,
+  "version": "efficientnet_b0-20261208-f303eeaf",
+  "temperature": 0.7,
+  "train_eval_accuracy": 0.9832529474812433,
+  "val_accuracy": 0.9355495251017639,
+  "test_accuracy": 0.9462090163934426,
+  "loss_train_val_test": [
+    0.168251171708107,
+    0.29268890619277954,
+    0.27253562211990356
+  ],
+  "test_macro_f1": 0.9133381065571863,
+  "test_ece": 0.028967344583790827,
   "by_source": {
     "bracol": {
-      "n": 616,
-      "accuracy": 0.9431818181818182,
-      "macro_f1": 0.9288148161053845
+      "n": 583,
+      "accuracy": 0.9296740994854202,
+      "macro_f1": 0.9141765580254392
     },
     "cld": {
-      "n": 800,
-      "accuracy": 0.9675,
-      "macro_f1": 0.9689961969849977
+      "n": 824,
+      "accuracy": 0.9514563106796117,
+      "macro_f1": 0.9540946060956419
     },
     "jmuben": {
-      "n": 307,
-      "accuracy": 0.9804560260586319,
-      "macro_f1": 0.9804288192477782
+      "n": 283,
+      "accuracy": 0.9787985865724381,
+      "macro_f1": 0.9587185456157853
     },
     "jmuben2": {
-      "n": 253,
-      "accuracy": 0.9762845849802372,
-      "macro_f1": 0.99375
+      "n": 262,
+      "accuracy": 0.9312977099236641,
+      "macro_f1": 0.9814814814814815
     }
   }
 }

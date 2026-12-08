@@ -29,22 +29,42 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms as T
 
 from vision import metrics as M
+from vision.background import WHOLE_LEAF_VARIANTS, BackgroundSwap
 from vision.config import IMAGENET_MEAN, IMAGENET_STD, load_config
 from vision.model import CamClassifier, build_model, set_backbone_trainable
 
 
 class LeafDataset(Dataset):
-    def __init__(self, frame: pd.DataFrame, root: Path, labels: list[str], transform: T.Compose) -> None:
-        self.paths = [root / p for p in frame["path"]]
+    def __init__(
+        self,
+        frame: pd.DataFrame,
+        root: Path,
+        labels: list[str],
+        transform: T.Compose,
+        swap: BackgroundSwap | None = None,
+        swap_p: float = 0.0,
+    ) -> None:
+        self.rel = list(frame["path"])
+        self.paths = [root / p for p in self.rel]
         self.targets = [labels.index(lbl) for lbl in frame["label"]]
         self.transform = transform
+        # whole leaves on paper may be moved into a garden-like scene (src/vision/background.py)
+        self.swap, self.swap_p = swap, swap_p
+        variant = frame["variant"] if "variant" in frame else pd.Series("", index=frame.index)
+        self.whole_leaf = variant.isin(WHOLE_LEAF_VARIANTS).tolist()
 
     def __len__(self) -> int:
         return len(self.paths)
 
     def __getitem__(self, i: int) -> tuple[torch.Tensor, int]:
         with Image.open(self.paths[i]) as im:
-            return self.transform(im.convert("RGB")), self.targets[i]
+            img = im.convert("RGB")
+        if self.swap is not None and self.whole_leaf[i]:
+            # torch's RNG is seeded per DataLoader worker and epoch; numpy's is not
+            rng = np.random.default_rng(int(torch.randint(0, 2**62, ()).item()))
+            if rng.random() < self.swap_p:
+                img = self.swap(img, self.rel[i], rng)
+        return self.transform(img), self.targets[i]
 
 
 def build_transforms(size: int, jitter: float) -> tuple[T.Compose, T.Compose]:
@@ -70,15 +90,29 @@ def seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
 
 
+def pick_device(name: str = "auto") -> torch.device:
+    if name == "auto":
+        name = "cuda" if torch.cuda.is_available() else "cpu"
+    return torch.device(name)
+
+
 @torch.no_grad()
-def predict_logits(model: CamClassifier, loader: DataLoader) -> tuple[np.ndarray, np.ndarray]:
+def predict_logits(
+    model: CamClassifier, loader: DataLoader, device: torch.device | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    device = device or torch.device("cpu")
     model.eval()
     out, ys = [], []
     for x, y in loader:
-        logits, _ = model(x)
-        out.append(logits.numpy())
+        logits, _ = model(x.to(device, non_blocking=True))
+        out.append(logits.float().cpu().numpy())
         ys.append(y.numpy())
     return np.concatenate(out), np.concatenate(ys)
+
+
+def cross_entropy(logits: np.ndarray, y: np.ndarray) -> float:
+    """Plain cross-entropy (no label smoothing, no class weights): comparable across epochs and splits."""
+    return float(nn.functional.cross_entropy(torch.from_numpy(logits), torch.from_numpy(y).long()))
 
 
 def class_weights(targets: list[int], n: int) -> torch.Tensor:
@@ -87,10 +121,12 @@ def class_weights(targets: list[int], n: int) -> torch.Tensor:
     return torch.tensor(w, dtype=torch.float32)
 
 
-def train_one_epoch(model, loader, criterion, optimizer, scheduler=None) -> float:  # noqa: ANN001
+def train_one_epoch(model, loader, criterion, optimizer, scheduler=None, device=None) -> float:  # noqa: ANN001
+    device = device or torch.device("cpu")
     model.train()
     total, n = 0.0, 0
     for x, y in loader:
+        x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
         optimizer.zero_grad()
         logits, _ = model(x)
         loss = criterion(logits, y)
@@ -142,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     parser.add_argument("--config", type=Path, default=Path("configs/vision.yaml"))
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--limit", type=int, default=None, help="use only N images per split (smoke test)")
+    parser.add_argument("--device", default="auto", help="auto (cuda if available) | cpu | cuda")
     args = parser.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -149,6 +186,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     epochs = args.epochs or tc["epochs"]
     seed_everything(tc["seed"])
     torch.set_num_threads(max(1, torch.get_num_threads()))
+    device = pick_device(args.device)
+    print(f"device: {device}", flush=True)
 
     root = Path(cfg["data"]["root"])
     meta = pd.read_csv(cfg["data"]["metadata"])
@@ -159,21 +198,38 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
             for s, f in frames.items()
         }
     t_train, t_eval = build_transforms(size, tc["color_jitter"])
-    ds = {s: LeafDataset(f, root, labels, t_train if s == "train" else t_eval) for s, f in frames.items()}
+    swap_p = float(tc.get("background_swap", 0.0))
+    swap = None
+    if swap_p > 0:
+        tr = frames["train"]
+        clutter = tr.loc[
+            (tr["label"] == "healthy") & tr["variant"].isin(WHOLE_LEAF_VARIANTS), "path"
+        ].tolist()
+        swap = BackgroundSwap(root, clutter)
+    ds = {
+        s: LeafDataset(f, root, labels, t_train, swap, swap_p)
+        if s == "train"
+        else LeafDataset(f, root, labels, t_eval)
+        for s, f in frames.items()
+    }
+    # the train images again, without augmentation: train-vs-val/test gap of the final model (overfitting)
+    ds["train_eval"] = LeafDataset(frames["train"], root, labels, t_eval)
     loaders = {
         s: DataLoader(
             d,
             batch_size=tc["batch_size"],
             shuffle=(s == "train"),
             num_workers=tc["num_workers"],
-            persistent_workers=tc["num_workers"] > 0,
+            persistent_workers=tc["num_workers"] > 0 and s != "train_eval",
+            pin_memory=device.type == "cuda",
         )
         for s, d in ds.items()
     }
 
-    model = build_model(cfg["model"]["arch"], len(labels), cfg["model"]["pretrained"])
+    model = build_model(cfg["model"]["arch"], len(labels), cfg["model"]["pretrained"]).to(device)
     criterion = nn.CrossEntropyLoss(
-        weight=class_weights(ds["train"].targets, len(labels)), label_smoothing=tc["label_smoothing"]
+        weight=class_weights(ds["train"].targets, len(labels)).to(device),
+        label_smoothing=tc["label_smoothing"],
     )
 
     import mlflow
@@ -190,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
                 "epochs": epochs,
                 "image_size": size,
                 **tc,
+                "device": device.type,
                 "n_train": len(ds["train"]),
                 "n_val": len(ds["val"]),
                 "n_test": len(ds["test"]),
@@ -212,18 +269,21 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
                 sched = torch.optim.lr_scheduler.CosineAnnealingLR(
                     opt, T_max=max(1, (epochs - 1) * len(loaders["train"]))
                 )
-            loss = train_one_epoch(model, loaders["train"], criterion, opt, sched)
-            vl, vy = predict_logits(model, loaders["val"])
+            loss = train_one_epoch(model, loaders["train"], criterion, opt, sched, device)
+            vl, vy = predict_logits(model, loaders["val"], device)
             vr = M.classification_report(vy, vl.argmax(1), labels)
+            val_loss = cross_entropy(vl, vy)
             dt = time.time() - t0
             print(
-                f"epoch {epoch}/{epochs} loss={loss:.4f} val_acc={vr['accuracy']:.4f} "
+                f"epoch {epoch}/{epochs} loss={loss:.4f} val_loss={val_loss:.4f} "
+                f"val_acc={vr['accuracy']:.4f} "
                 f"val_macro_f1={vr['macro_f1']:.4f} ({dt:.0f}s)",
                 flush=True,
             )
             mlflow.log_metrics(
                 {
                     "train_loss": loss,
+                    "val_loss": val_loss,
                     "val_accuracy": vr["accuracy"],
                     "val_macro_f1": vr["macro_f1"],
                     "epoch_seconds": dt,
@@ -239,17 +299,21 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
                     print(f"early stopping at epoch {epoch}", flush=True)
                     break
 
-        model.load_state_dict(torch.load(out_dir / "model.pt", weights_only=True))
-        vl, vy = predict_logits(model, loaders["val"])
+        model.load_state_dict(torch.load(out_dir / "model.pt", weights_only=True, map_location=device))
+        vl, vy = predict_logits(model, loaders["val"], device)
         temperature = M.fit_temperature(vl, vy)
         ood_threshold = float(np.quantile(M.energy(vl, temperature), cfg["serving"]["ood_quantile"]))
-        tl, ty = predict_logits(model, loaders["test"])
+        tl, ty = predict_logits(model, loaders["test"], device)
+        rl, ry = predict_logits(model, loaders["train_eval"], device)
         val_report = evaluate_split(vl, vy, frames["val"], labels, temperature)
         test_report = evaluate_split(tl, ty, frames["test"], labels, temperature)
         test_report["ece_uncalibrated"] = M.expected_calibration_error(M.softmax(tl, 1.0), ty)
+        train_report = evaluate_split(rl, ry, frames["train"], labels, temperature)
+        for report, (lg, yy) in ((train_report, (rl, ry)), (val_report, (vl, vy)), (test_report, (tl, ty))):
+            report["loss"] = cross_entropy(lg, yy)
 
         version = f"{cfg['model']['arch']}-{datetime.now():%Y%m%d}-{run.info.run_id[:8]}"
-        export_onnx(model, out_dir / "model.onnx", size)
+        export_onnx(model.cpu(), out_dir / "model.onnx", size)
         meta_out = {
             "model_version": version,
             "arch": cfg["model"]["arch"],
@@ -262,12 +326,15 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
             "confidence_threshold": cfg["serving"]["confidence_threshold"],
             "best_epoch": best_epoch,
             "mlflow_run_id": run.info.run_id,
+            "train": train_report,
             "val": val_report,
             "test": test_report,
         }
         (out_dir / "model_meta.json").write_text(json.dumps(meta_out, indent=2), encoding="utf-8")
         mlflow.log_metrics(
             {
+                "train_eval_accuracy": train_report["accuracy"],
+                "train_eval_macro_f1": train_report["macro_f1"],
                 "test_accuracy": test_report["accuracy"],
                 "test_macro_f1": test_report["macro_f1"],
                 "test_ece": test_report["ece"],
@@ -284,7 +351,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
                 {
                     "version": version,
                     "temperature": temperature,
+                    "train_eval_accuracy": train_report["accuracy"],
+                    "val_accuracy": val_report["accuracy"],
                     "test_accuracy": test_report["accuracy"],
+                    "loss_train_val_test": [train_report["loss"], val_report["loss"], test_report["loss"]],
                     "test_macro_f1": test_report["macro_f1"],
                     "test_ece": test_report["ece"],
                     "by_source": test_report["by_source"],

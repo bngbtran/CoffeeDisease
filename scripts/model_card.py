@@ -10,10 +10,11 @@ from pathlib import Path
 
 META = Path("models/vision/model_meta.json")
 BENCH = Path("reports/vision/benchmark.json")
+FIELD = Path("reports/vision/field_test.json")
 OUT = Path("docs/model-card.md")
 SOURCE_NAME = {
     "jmuben": "JMuBEN (Kenya, ảnh hiện trường)",
-    "jmuben2": "JMuBEN2 (Kenya, lá khoẻ)",
+    "jmuben2": "JMuBEN2 (Kenya, lá khoẻ + sâu vẽ bùa)",
     "cld": "coffee-leaf-diseases (Brazil, nền trắng)",
     "bracol": "BRACOL (Brazil, nguyên lá nền trắng + crop vết bệnh)",
 }
@@ -57,17 +58,36 @@ def main() -> int:
         "",
         "Dataset gộp trong `dataset/` (xem [dataset/README.md](../dataset/README.md),"
         " [eda-summary](data/eda-summary.md)). Split được chia theo nhóm ảnh gần trùng nên không bị rò rỉ"
-        " giữa train/val/test. Test set của coffee-leaf-diseases là test set gốc của nguồn.",
+        " giữa train/val/test. Nhóm gần trùng được gom lại bằng ORB + RANSAC (08/12/2026) để bắt các bản sao bị dịch,"
+        " zoom hoặc đổi màu. Kiểm tra độc lập: 0/3.426 ảnh val/test trùng cảnh với ảnh train. Test set của"
+        " coffee-leaf-diseases là test set gốc của nguồn.",
         "",
-        "## Kết quả (test set, sau temperature scaling)",
+        "## Kết quả (sau temperature scaling)",
         "",
-        "| Split | n | Accuracy | Macro-F1 | ECE |",
-        "|---|---|---|---|---|",
-        f"| val | {sum(v['support'] for v in val['per_class'].values())} | {pct(val['accuracy'])} | "
-        f"{val['macro_f1']:.3f} | {val['ece']:.3f} |",
-        f"| test | {sum(v['support'] for v in test['per_class'].values())} | {pct(test['accuracy'])} | "
-        f"{test['macro_f1']:.3f} | {test['ece']:.3f} (trước calibration "
-        f"{test.get('ece_uncalibrated', float('nan')):.3f}) |",
+        "| Split | n | Accuracy | Macro-F1 | Loss (CE) | ECE |",
+        "|---|---|---|---|---|---|",
+    ]
+    for name, r in (("train (eval transform)", meta.get("train")), ("val", val), ("test", test)):
+        if r is None:  # models trained before the train-eval report existed
+            continue
+        n = sum(v["support"] for v in r["per_class"].values())
+        loss = f"{r['loss']:.3f}" if "loss" in r else "–"
+        ece = f"{r['ece']:.3f}"
+        if "ece_uncalibrated" in r:
+            ece += f" (trước calibration {r['ece_uncalibrated']:.3f})"
+        lines.append(f"| {name} | {n} | {pct(r['accuracy'])} | {r['macro_f1']:.3f} | {loss} | {ece} |")
+    lines += [
+        "",
+        "Loss là cross-entropy thường (không label smoothing, không trọng số lớp), tính trên ảnh không augment.",
+    ]
+    if "train" in meta:
+        gap = 100 * (meta["train"]["accuracy"] - test["accuracy"])
+        lines.append(
+            f"Accuracy trên train cao hơn test {gap:.1f} điểm %. Model khớp train tốt hơn ảnh mới (bình thường"
+            " khi fine-tune), nhưng không học thuộc: train chưa đạt 100%, và model được chọn theo val macro-F1"
+            " (early stopping)."
+        )
+    lines += [
         "",
         "### Theo lớp (test)",
         "",
@@ -95,7 +115,7 @@ def main() -> int:
         )
     lines += [
         "",
-        "Macro-F1 theo nguồn chỉ tính trên các lớp có mặt trong nguồn đó. Ví dụ JMuBEN2 chỉ có lá khoẻ.",
+        "Macro-F1 theo nguồn chỉ tính trên các lớp có mặt trong nguồn đó. Ví dụ JMuBEN chỉ có 3 bệnh, JMuBEN2 chỉ có lá khoẻ và sâu vẽ bùa.",
     ]
 
     if bench:
@@ -129,17 +149,52 @@ def main() -> int:
         for name, r in bench["synthetic_ood"].items():
             lines.append(f"| {name} | {r['label']} | {r['confidence']:.2f} | {r['is_ood']} |")
 
+    field = json.loads(FIELD.read_text(encoding="utf-8")) if FIELD.exists() else None
+    if field and field["model_version"] == meta["model_version"]:
+        lines += [
+            "",
+            "## Ảnh thực địa ([datasets/field_test](../datasets/field_test/README.md))",
+            "",
+            f"{field['n']} ảnh chụp ngoài vườn, không thuộc nguồn nào trong train. **Nhãn chưa được chuyên gia xác"
+            f" nhận** ({field['labels_confirmed']}/{field['n']} đã xác nhận) và bộ ảnh rất nhỏ, nên chỉ dùng để thấy"
+            " lỗi lớn. Leaf detector: "
+            + ("có" if field["detector"] else "không (cả ảnh được coi là một lá)")
+            + ".",
+            "",
+            f"Chấm {field['n_scored']} ảnh có nhãn rõ: **đúng {field['correct']}**, từ chối (`unknown`)"
+            f" {field['abstain']}, **sai {field['wrong']}** (tự tin đưa ra một bệnh sai).",
+            "",
+            "| Ảnh | Nhãn (tạm) | Model | Confidence | Kết quả |",
+            "|---|---|---|---|---|",
+        ]
+        verdict = {"correct": "đúng", "abstain": "từ chối", "wrong": "**sai**", None: "không chấm"}
+        for i in field["images"]:
+            lines.append(
+                f"| {i['file']} | {i['expected']} | {i['predicted']} | {i['confidence']:.2f} |"
+                f" {verdict[i['outcome']]} |"
+            )
+
     lines += [
         "",
         "## Giới hạn và rủi ro",
         "",
         "- Ảnh train chủ yếu đến từ Kenya (JMuBEN) và Brazil (nền trắng). Chưa có ảnh vườn cà phê Việt Nam"
         " (Robusta, Tây Nguyên), nên độ chính xác ngoài thực địa có thể thấp hơn số liệu ở trên.",
-        "- **Ảnh vườn chụp xa, nền nhiều lá vẫn ngoài phân bố dữ liệu.** Model v1 (chưa có BRACOL) học lối tắt"
-        " *nguyên lá có đốm tròn nhỏ ⇒ Phoma* vì ảnh đốm mắt cua khi đó chỉ có ảnh JMuBEN siêu cận: recall đốm mắt cua"
-        " trên lá nguyên BRACOL = 0%. Bản này thêm BRACOL nên recall đó lên 95% (21 ảnh test). Nhưng một ảnh vườn"
-        " đốm mắt cua (mặt trên lá, nhiều lá, nền đất) vẫn bị đoán sai và bị lớp OOD từ chối, vì cả 4 nguồn đều không có"
-        " ảnh kiểu này. Cần bổ sung ảnh thực địa (ưu tiên vườn Việt Nam) rồi train lại.",
+        "- **Ảnh chụp ngoài vườn vẫn là điểm yếu lớn nhất.** Trong dữ liệu train, ảnh kiểu vườn duy nhất là ảnh"
+        " Phoma của JMuBEN, còn lá khoẻ đều nằm trên giấy trắng. Vì vậy model trước đây coi *nền vườn ⇒ Phoma*:"
+        " trên 11 ảnh thực địa nó đoán sai 6/8 ảnh, phần lớn là Phoma với confidence > 0,9. Bản này train thêm với"
+        " bước thay nền (`train.background_swap`, [src/vision/background.py](../src/vision/background.py)): lá"
+        " trên giấy được đưa vào cảnh vườn tổng hợp. Kết quả: sai 3/8, đúng 3/8. Trên lá test chuyển sang nền vườn,"
+        " accuracy tăng từ 33% lên 88% (bộ này dùng cùng cách tạo nền với lúc train nên hơi lạc quan). Vẫn còn sai:"
+        " lá khoẻ chụp mặt trên, bóng nước và đốm mắt cua trên cây con bị đoán Phoma. Dữ liệu train gần như không"
+        " có mặt trên lá chụp ngoài trời, ngoài ảnh JMuBEN. Cần ảnh thực địa có nhãn (ưu tiên vườn Việt Nam).",
+        "- **Precision của đốm mắt cua (cercospora) thấp.** Model hay gán nhầm sang lớp này, có thể vì đây là lớp"
+        " ít ảnh nhất nên được tăng trọng số khi train. Ảnh bị gán nhầm chủ yếu là lá BRACOL có nhãn chính gỉ sắt"
+        " hoặc sâu vẽ bùa. Lá BRACOL thường mắc nhiều bệnh nhưng chỉ có một nhãn chính. Kết quả đốm mắt cua cần"
+        " được người xem lại ảnh xác nhận. Recall đốm mắt cua trên lá nguyên BRACOL: 16/18 ảnh test.",
+        "- **Số liệu JMuBEN2 chỉ đo trên vài cảnh.** 1.701 ảnh JMuBEN2 thực ra chỉ là 44 cảnh, đã được augment"
+        " sẵn. Test có 5 cảnh, val có 8 cảnh. Hầu hết lỗi trên nguồn này đến từ một cảnh, nên accuracy theo nguồn"
+        " JMuBEN2 dao động mạnh và không đại diện cho ảnh mới.",
         "- **Ảnh nhiều lá** được tách bằng leaf detector zero-shot (OWLv2) rồi phân loại từng lá. Bộ phân loại"
         " chưa từng học lá cắt từ ảnh vườn: trên ảnh thử nghiệm 5 lá, 4 lá bị đánh dấu OOD và 1 lá trông khoẻ bị"
         " đoán Phoma 99%. Kết quả từng lá vì vậy chỉ để tham khảo cho tới khi có dữ liệu thực địa gán nhãn theo lá.",

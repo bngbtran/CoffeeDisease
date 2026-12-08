@@ -1,52 +1,52 @@
 {
-  "model_version": "efficientnet_b0-20261207-dabeea73",
+  "model_version": "efficientnet_b0-20261208-f303eeaf",
   "latency": {
     "no_heatmap": {
-      "p50_ms": 8.822649993817322,
-      "p95_ms": 10.163294996891636
+      "p50_ms": 4.372250026790425,
+      "p95_ms": 5.4144199850270525
     },
     "with_heatmap": {
-      "p50_ms": 13.039249999565072,
-      "p95_ms": 15.400309997494332
+      "p50_ms": 8.353650016942993,
+      "p95_ms": 12.863359993207267
     }
   },
   "serving_test": {
-    "n": 1976,
-    "coverage": 0.9478744939271255,
-    "abstain_rate": 0.05212550607287447,
-    "ood_rate": 0.05161943319838057,
-    "selective_accuracy": 0.9775760811532301,
+    "n": 1952,
+    "coverage": 0.9108606557377049,
+    "abstain_rate": 0.08913934426229508,
+    "ood_rate": 0.08196721311475409,
+    "selective_accuracy": 0.9735658042744657,
     "by_source_coverage": {
-      "bracol": 0.9496753246753247,
-      "cld": 0.9575,
-      "jmuben": 0.9153094462540716,
-      "jmuben2": 0.9525691699604744
+      "bracol": 0.9193825042881647,
+      "cld": 0.9526699029126213,
+      "jmuben": 0.8798586572438163,
+      "jmuben2": 0.7938931297709924
     }
   },
   "synthetic_ood": {
     "noise": {
-      "label": "cercospora",
+      "label": "miner",
       "confidence": 1.0,
       "is_ood": false
     },
     "flat_gray": {
       "label": "unknown",
-      "confidence": 0.63,
+      "confidence": 0.3046,
       "is_ood": true
     },
     "flat_blue": {
       "label": "unknown",
-      "confidence": 0.5425,
+      "confidence": 0.2952,
       "is_ood": true
     },
     "stripes": {
       "label": "unknown",
-      "confidence": 0.7009,
+      "confidence": 0.3401,
       "is_ood": true
     },
     "gradient": {
       "label": "unknown",
-      "confidence": 0.9313,
+      "confidence": 0.5513,
       "is_ood": true
     }
   },

@@ -34,7 +34,7 @@ Xem kết quả train: `mlflow ui --backend-store-uri sqlite:///mlflow.db`, ho�
 
 | Phần | File | Ghi chú |
 |---|---|---|
-| Train | `src/vision/train.py`, `configs/vision.yaml` | EfficientNet-B0 pretrained (torchvision). Epoch 1 chỉ train head, sau đó fine-tune toàn bộ (AdamW + cosine, label smoothing 0.1). Early stopping theo val macro-F1. Temperature scaling. Ngưỡng OOD theo energy score (p95 trên val). Xuất ONNX. Log MLflow. |
+| Train | `src/vision/train.py`, `configs/vision.yaml` | EfficientNet-B0 pretrained (torchvision). Epoch 1 chỉ train head, sau đó fine-tune toàn bộ (AdamW + cosine, label smoothing 0.1). Ảnh nguyên lá trên giấy được đưa vào cảnh vườn tổng hợp với xác suất 0,5 (`src/vision/background.py`). Early stopping theo val macro-F1. Temperature scaling. Ngưỡng OOD theo energy score (p95 trên val). Xuất ONNX. Log MLflow. |
 | Inference | `src/vision/inference.py` | ONNX Runtime. Heatmap là CAM tính từ feature map + trọng số lớp fc nên không cần gradient. Nhãn `unknown` khi độ tin cậy < 0.60 hoặc ảnh OOD. |
 | Ảnh nhiều lá | `src/vision/detector.py`, `scripts/export_leaf_detector.py` | Leaf detector OWLv2 (zero-shot, truy vấn chữ "a leaf"), xuất ONNX int8 (~92 MB, ~5 s/ảnh CPU). Tìm được ≥ 2 lá thì cắt từng lá, phân loại riêng, trả `leaves[]` kèm box; UI vẽ khung đánh số. Một box phủ ≥ 60% ảnh thì coi là ảnh cận cảnh một lá và chẩn đoán cả ảnh như cũ. Không có model detector thì bỏ qua bước này. Tạo model: `make export-detector`. |
 | Vision service | `protos/vision.proto`, `src/vision/server.py`, `src/vision/client.py` | gRPC `Predict` và `Health`. Client map lỗi sang `VisionUnavailableError`, gateway trả 503. |

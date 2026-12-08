@@ -22,6 +22,8 @@ train:
   num_workers: 4
   patience: 3                  # early stopping theo macro-F1 trên val
   color_jitter: 0.4            # giảm shortcut màu sắc (EDA §7)
+  background_swap: 0.5         # xác suất đưa ảnh nguyên lá trên giấy vào cảnh vườn tổng hợp (src/vision/background.py).
+                               # Không có bước này, model coi "nền vườn" là phoma (datasets/field_test). 0 = tắt
 
 serving:
   model_dir: models/vision     # model.onnx + model_meta.json (không commit)

@@ -1,4 +1,4 @@
-.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock data-add-bracol proto train export-detector serve-vision serve-api serve up down benchmark model-card
+.PHONY: help install install-all hooks lint format typecheck test check clean data-build data-manifest data-verify data-lock data-unlock data-add-bracol data-regroup proto train export-detector serve-vision serve-api serve up down benchmark field-test model-card
 
 help:  ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -49,6 +49,12 @@ data-add-bracol:  ## Merge BRACOL into dataset/ (raw in raw/bracol, see dataset/
 	uv run python -m data.provenance build
 	uv run python -m data.provenance lock
 
+data-regroup:  ## Merge near-duplicates pHash missed (ORB + RANSAC), re-split dataset/, then rebuild the manifest
+	uv run python -m data.provenance unlock
+	uv run python -m data.regroup
+	uv run python -m data.provenance build
+	uv run python -m data.provenance lock
+
 data-unlock:  ## Remove the read-only flag from dataset files
 	uv run python -m data.provenance unlock
 
@@ -67,6 +73,9 @@ export-detector:  ## Export the zero-shot leaf detector (OWLv2) to ONNX + int8 -
 
 benchmark:  ## Latency, abstention and OOD checks of the exported model -> reports/vision/benchmark.json
 	$(RUN) scripts/benchmark_vision.py
+
+field-test:  ## Score the model on the garden photos in datasets/field_test -> reports/vision/field_test.json
+	$(RUN) -m vision.field_eval
 
 model-card:  ## Regenerate docs/model-card.md from model_meta.json + benchmark.json
 	$(PY) scripts/model_card.py

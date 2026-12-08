@@ -1,0 +1,46 @@
+device: cuda
+epoch 1/8 loss=1.1204 val_loss=0.7638 val_acc=0.7559 val_macro_f1=0.7291 (38s)
+epoch 2/8 loss=0.7471 val_loss=0.3686 val_acc=0.9112 val_macro_f1=0.8920 (47s)
+epoch 3/8 loss=0.6331 val_loss=0.2471 val_acc=0.9469 val_macro_f1=0.9298 (19s)
+epoch 4/8 loss=0.6001 val_loss=0.2098 val_acc=0.9657 val_macro_f1=0.9573 (19s)
+epoch 5/8 loss=0.5675 val_loss=0.2162 val_acc=0.9684 val_macro_f1=0.9549 (19s)
+epoch 6/8 loss=0.5568 val_loss=0.2354 val_acc=0.9576 val_macro_f1=0.9425 (19s)
+epoch 7/8 loss=0.5495 val_loss=0.2211 val_acc=0.9657 val_macro_f1=0.9533 (19s)
+early stopping at epoch 7
+{
+  "version": "efficientnet_b0-20261208-c3a5b6da",
+  "temperature": 0.44999999999999996,
+  "train_eval_accuracy": 0.983708092096405,
+  "val_accuracy": 0.9657027572293208,
+  "test_accuracy": 0.958502024291498,
+  "loss_train_val_test": [
+    0.172983318567276,
+    0.20983687043190002,
+    0.23079535365104675
+  ],
+  "test_macro_f1": 0.9405610406694427,
+  "test_ece": 0.016558157197135694,
+  "by_source": {
+    "bracol": {
+      "n": 616,
+      "accuracy": 0.9448051948051948,
+      "macro_f1": 0.9285229370428256
+    },
+    "cld": {
+      "n": 800,
+      "accuracy": 0.95,
+      "macro_f1": 0.9514683810591857
+    },
+    "jmuben": {
+      "n": 307,
+      "accuracy": 0.9739413680781759,
+      "macro_f1": 0.9719973009446695
+    },
+    "jmuben2": {
+      "n": 253,
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    }
+  }
+}
+EXIT 0

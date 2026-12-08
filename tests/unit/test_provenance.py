@@ -15,6 +15,8 @@ def raw(tmp_path: Path) -> Path:
     (root / "A" / "2.jpg").write_bytes(b"two")
     (root / "labels.csv").write_text("id,x\n0,1\n", encoding="utf-8")
     (root / "README.md").write_text("doc", encoding="utf-8")  # excluded
+    (root / "eda").mkdir()
+    (root / "eda" / "01_eda.ipynb").write_text("{}", encoding="utf-8")  # excluded folder
     return root
 
 

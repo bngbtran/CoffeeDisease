@@ -45,15 +45,30 @@ tar -xf datasets\dataset.zip
 python -m data.provenance verify
 ```
 
-Kết quả đúng: `checked=10891 missing=0 modified=0 extra=0 -> OK`.
+Kết quả đúng: `checked=10892 missing=0 modified=0 extra=0 -> OK`.
+
+**Đã giải nén bản cũ trước đó?** `dataset.zip` được cập nhật ngày 08/12/2026 vì dataset đã được chia lại (xem
+[dataset/README.md](../dataset/README.md), mục "Gom nhóm lại"). Phải xoá ảnh cũ trước khi giải nén. Nếu giải nén đè
+lên, ảnh ở split cũ vẫn còn và `verify` sẽ báo `extra`:
+
+```bat
+git lfs pull
+python -m data.provenance unlock
+rmdir /s /q dataset\train dataset\val dataset\test
+tar -xf datasets\dataset.zip
+python -m data.provenance verify
+```
+
+Lệnh `unlock` chỉ cần khi trước đó đã chạy `lock`; nếu chưa thì lệnh này không làm gì.
 
 Sau khi giải nén, thư mục `dataset/` có:
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `dataset/train/`, `val/`, `test/` | 7.427 / 1.487 / 1.976 ảnh 224×224, mỗi nhãn một thư mục: `healthy`, `rust`, `miner`, `phoma`, `cercospora` |
+| `dataset/train/`, `val/`, `test/` | 7.464 / 1.474 / 1.952 ảnh 224×224, mỗi nhãn một thư mục: `healthy`, `rust`, `miner`, `phoma`, `cercospora` |
 | `dataset/metadata.csv` | Một dòng mỗi ảnh: split, nhãn, nguồn, nhóm near-duplicate, file raw gốc (`orig_relpath`, `orig_md5`), cờ chất lượng ảnh |
 | `dataset/manifest.csv.gz` | SHA-256 từng ảnh, dùng cho lệnh `verify` ở trên |
+| `dataset/near_duplicates.csv` | Các cặp ảnh cùng một cảnh tìm được bằng ORB + RANSAC (đầu vào của `make data-regroup`) |
 | `dataset/README.md`, `dataset/PROVENANCE.md` | Cách dataset được làm sạch và chia, nguồn, giấy phép, cách trích dẫn |
 | `dataset/eda/` | Notebook EDA (`01_eda.ipynb`) và bảng thống kê ảnh (`image_stats.csv.gz`) |
 
@@ -69,7 +84,10 @@ python -m vision.train
 ```
 
 - Lệnh đầu là chạy thử nhanh (vài phút) để kiểm tra môi trường.
-- Lệnh sau là train đầy đủ, mất khoảng 1 giờ trên CPU 8 nhân.
+- Lệnh sau là train đầy đủ: khoảng 1 giờ trên CPU 8 nhân, khoảng 5 phút trên GPU NVIDIA (cần torch bản CUDA; dòng
+  đầu tiên in ra `device: cuda`).
+- Kiểm tra model trên ảnh chụp ngoài vườn: `python -m vision.field_eval`. Ảnh không có trong git: xin thư mục
+  `datasets/field_test/images/` từ nhóm (xem [datasets/field_test/README.md](../datasets/field_test/README.md)).
 
 Kết quả ghi vào `models/vision/` (`model.onnx`, `model_meta.json`, `model.pt`) và MLflow (`mlflow.db`). Xem kết quả bằng `mlflow ui --backend-store-uri sqlite:///mlflow.db`. Cấu hình train nằm ở `configs/vision.yaml`.
 

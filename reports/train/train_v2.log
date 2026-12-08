@@ -1,0 +1,40 @@
+epoch 1/8 loss=1.1235 val_acc=0.7451 val_macro_f1=0.7232 (288s)
+epoch 2/8 loss=0.7303 val_acc=0.9401 val_macro_f1=0.9276 (724s)
+epoch 3/8 loss=0.6315 val_acc=0.9489 val_macro_f1=0.9342 (713s)
+epoch 4/8 loss=0.6000 val_acc=0.9529 val_macro_f1=0.9410 (713s)
+epoch 5/8 loss=0.5780 val_acc=0.9697 val_macro_f1=0.9610 (760s)
+epoch 6/8 loss=0.5603 val_acc=0.9657 val_macro_f1=0.9539 (690s)
+epoch 7/8 loss=0.5480 val_acc=0.9765 val_macro_f1=0.9664 (688s)
+epoch 8/8 loss=0.5451 val_acc=0.9724 val_macro_f1=0.9610 (717s)
+D:\CoffeeDisease\src\vision\train.py:109: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
+  torch.onnx.export(
+{
+  "version": "efficientnet_b0-20261207-dabeea73",
+  "temperature": 0.5,
+  "test_accuracy": 0.9630566801619433,
+  "test_macro_f1": 0.9452490701071735,
+  "test_ece": 0.014637627929207817,
+  "by_source": {
+    "bracol": {
+      "n": 616,
+      "accuracy": 0.9431818181818182,
+      "macro_f1": 0.9288148161053845
+    },
+    "cld": {
+      "n": 800,
+      "accuracy": 0.9675,
+      "macro_f1": 0.9689961969849977
+    },
+    "jmuben": {
+      "n": 307,
+      "accuracy": 0.9804560260586319,
+      "macro_f1": 0.9804288192477782
+    },
+    "jmuben2": {
+      "n": 253,
+      "accuracy": 0.9762845849802372,
+      "macro_f1": 0.99375
+    }
+  }
+}
+EXIT 0

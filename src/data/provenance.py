@@ -29,8 +29,10 @@ from pathlib import Path
 
 DEFAULT_ROOT = Path("dataset")
 DEFAULT_MANIFEST = DEFAULT_ROOT / "manifest.csv.gz"
-# Documentation and the manifest itself are not part of the data.
+# Documentation, the manifest itself and the EDA notebook folder shipped in dataset.zip
+# are not part of the data.
 EXCLUDED_NAMES = frozenset({"README.md", "PROVENANCE.md", "manifest.csv.gz"})
+EXCLUDED_DIRS = frozenset({"eda"})
 MANIFEST_FIELDS = ("path", "bytes", "sha256")
 _CHUNK = 1 << 20
 
@@ -71,7 +73,7 @@ def sha256_file(path: Path) -> str:
 def iter_raw_files(root: Path) -> Iterator[Path]:
     """Yield every data file under ``root`` in a stable (sorted) order."""
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames.sort()
+        dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
         for name in sorted(filenames):
             if name in EXCLUDED_NAMES:
                 continue

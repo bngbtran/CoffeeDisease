@@ -1,0 +1,12 @@
+file,md5,expected,accept,confirmed,note
+field_01.png,80dd18713af4b0f081d8ffc16b32c06e,healthy,healthy,no,"Vườn Robusta, nhiều lá, không thấy vết bệnh"
+field_02.png,d3132c2b381addbdc998f04f5657c43f,healthy,healthy,no,"Một lá ướt mặt trên, không thấy vết bệnh"
+field_03.png,e445b6852e548fea5f53151b3fa833c1,cercospora,cercospora,no,"Cây con, đốm nâu nhỏ có quầng vàng rải rác, mép lá cháy"
+field_04.png,4200b5e99884f3836e7b5fdfdeddc48c,unsure,,no,"Mảng cháy nâu lớn giữa các gân, viền vàng: thán thư? cháy lá? Phoma?"
+field_05.png,9620027827243bf9a574fb02f5b80d5d,rust,rust,no,Bột màu cam rõ (gỉ sắt) kèm mảng hoại tử nâu tím
+field_06.png,73bc3c986780f6b5e73985dad1f3834e,rust,rust,no,"Đốm vàng cam tròn ở mặt trên lá, kiểu gỉ sắt"
+field_07.png,8dd4cce32d0cb52a35ddd38a53772567,unsure,,no,"Đốm nâu không quầng, lá khô quăn"
+field_08.png,e1f47aa702a996b7be4d33e6a003c87e,unknown,,no,"Lá vàng toàn bộ (thiếu dinh dưỡng / lão hoá?), không thuộc 5 lớp. Có logo trang web"
+field_09.png,bbb84e153503372c2507bf134531831e,unsure,,no,"Nhiều lá, mảng vàng loang dọc gân, vài đốm nâu. Có logo trang web"
+field_10.png,7a3ae9faf1a2fd68a9a23b883bcf34b0,cercospora,cercospora,no,Nhiều đốm nâu tròn có quầng nhạt trên lá cây con
+field_11.png,6c2c6fb8970f9382b0cb8b07920f290a,rust,rust;cercospora,no,Đốm vàng kiểu gỉ sắt kèm đốm nâu có quầng vàng (mắt cua)

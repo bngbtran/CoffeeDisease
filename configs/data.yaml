@@ -44,3 +44,14 @@ sources:
     skip_symptom_prefixes: [bmin, cerc, ferr, phom]   # ảnh Digipathos lẫn trong repo, không thuộc BRACOL
 
 image_exts: [.jpg, .jpeg, .png]
+
+# Gom nhóm lại sau khi build (src/data/regroup.py, `make data-regroup`): bản sao bị dịch / zoom / đổi màu mà pHash
+# bỏ sót (JMuBEN có sẵn các bản augment như vậy; BRACOL có lá được chụp 2 lần ở 2 khoảng cách).
+regroup:
+  neighbours: 10              # ứng viên của mỗi ảnh: 10 ảnh giống nhất *ngoài nhóm hiện tại* theo đặc trưng ImageNet
+  max_rounds: 5               # lặp tìm ứng viên -> xác minh -> gộp nhóm cho tới khi không còn cặp mới
+  keep_inliers: 8             # cặp có ít inlier hơn không ghi vào dataset/near_duplicates.csv
+  min_inliers:                # số inlier ORB + RANSAC tối thiểu để coi 2 ảnh là cùng một cảnh (lấy loại khắt khe hơn)
+    tile: 12                  # ảnh cận cảnh JMuBEN/JMuBEN2. Cặp khác nhãn: tối đa 5 inlier
+    crop: 30                  # crop vết bệnh (coffee-leaf-diseases crop, BRACOL symptom). Khác nhãn: tối đa 20
+    whole_leaf: 25            # nguyên lá trên nền giấy. Khác nhãn: 99,9% < 18; 4 cặp ≥ 25 (2 cặp là cùng lá, nhãn khác)

@@ -1,0 +1,166 @@
+{
+  "model_version": "efficientnet_b0-20261208-f303eeaf",
+  "detector": false,
+  "n": 11,
+  "n_scored": 8,
+  "correct": 3,
+  "abstain": 2,
+  "wrong": 3,
+  "labels_confirmed": 0,
+  "images": [
+    {
+      "file": "field_01.png",
+      "expected": "healthy",
+      "predicted": "unknown",
+      "confidence": 0.7723,
+      "is_ood": true,
+      "top_k": {
+        "phoma": 0.7723,
+        "healthy": 0.1859,
+        "cercospora": 0.0332
+      },
+      "leaves": 0,
+      "outcome": "abstain"
+    },
+    {
+      "file": "field_02.png",
+      "expected": "healthy",
+      "predicted": "phoma",
+      "confidence": 0.9791,
+      "is_ood": false,
+      "top_k": {
+        "phoma": 0.9791,
+        "healthy": 0.0067,
+        "cercospora": 0.0055
+      },
+      "leaves": 0,
+      "outcome": "wrong"
+    },
+    {
+      "file": "field_03.png",
+      "expected": "cercospora",
+      "predicted": "phoma",
+      "confidence": 0.961,
+      "is_ood": false,
+      "top_k": {
+        "phoma": 0.961,
+        "rust": 0.0183,
+        "cercospora": 0.0102
+      },
+      "leaves": 0,
+      "outcome": "wrong"
+    },
+    {
+      "file": "field_04.png",
+      "expected": "unsure",
+      "predicted": "phoma",
+      "confidence": 0.9202,
+      "is_ood": false,
+      "top_k": {
+        "phoma": 0.9202,
+        "healthy": 0.0333,
+        "rust": 0.0281
+      },
+      "leaves": 0,
+      "outcome": null
+    },
+    {
+      "file": "field_05.png",
+      "expected": "rust",
+      "predicted": "unknown",
+      "confidence": 0.3847,
+      "is_ood": true,
+      "top_k": {
+        "phoma": 0.3847,
+        "rust": 0.3122,
+        "miner": 0.1877
+      },
+      "leaves": 0,
+      "outcome": "abstain"
+    },
+    {
+      "file": "field_06.png",
+      "expected": "rust",
+      "predicted": "rust",
+      "confidence": 0.8642,
+      "is_ood": false,
+      "top_k": {
+        "rust": 0.8642,
+        "healthy": 0.0556,
+        "phoma": 0.0353
+      },
+      "leaves": 0,
+      "outcome": "correct"
+    },
+    {
+      "file": "field_07.png",
+      "expected": "unsure",
+      "predicted": "phoma",
+      "confidence": 0.9136,
+      "is_ood": false,
+      "top_k": {
+        "phoma": 0.9136,
+        "cercospora": 0.0357,
+        "rust": 0.0319
+      },
+      "leaves": 0,
+      "outcome": null
+    },
+    {
+      "file": "field_08.png",
+      "expected": "unknown",
+      "predicted": "unknown",
+      "confidence": 0.9081,
+      "is_ood": true,
+      "top_k": {
+        "phoma": 0.9081,
+        "cercospora": 0.0535,
+        "rust": 0.0166
+      },
+      "leaves": 0,
+      "outcome": "correct"
+    },
+    {
+      "file": "field_09.png",
+      "expected": "unsure",
+      "predicted": "unknown",
+      "confidence": 0.5891,
+      "is_ood": true,
+      "top_k": {
+        "phoma": 0.5891,
+        "rust": 0.1722,
+        "cercospora": 0.1358
+      },
+      "leaves": 0,
+      "outcome": null
+    },
+    {
+      "file": "field_10.png",
+      "expected": "cercospora",
+      "predicted": "phoma",
+      "confidence": 0.8955,
+      "is_ood": false,
+      "top_k": {
+        "phoma": 0.8955,
+        "healthy": 0.0433,
+        "cercospora": 0.0303
+      },
+      "leaves": 0,
+      "outcome": "wrong"
+    },
+    {
+      "file": "field_11.png",
+      "expected": "rust",
+      "predicted": "rust",
+      "confidence": 0.9456,
+      "is_ood": false,
+      "top_k": {
+        "rust": 0.9456,
+        "cercospora": 0.0245,
+        "phoma": 0.0146
+      },
+      "leaves": 0,
+      "outcome": "correct"
+    }
+  ]
+}

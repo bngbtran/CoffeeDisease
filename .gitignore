@@ -26,6 +26,8 @@ htmlcov/
 *.zip
 # built dataset, shared with Git LFS (docs/team-guide.md)
 !datasets/dataset.zip
+# field photos belong to their authors: only labels.csv + README are in git
+datasets/field_test/images/
 *.7z
 mlruns/
 *.pt

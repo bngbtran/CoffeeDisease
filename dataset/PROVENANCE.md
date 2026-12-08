@@ -21,8 +21,11 @@ tải lại và build lại khi cần (mục 4).
 - Ảnh JMuBEN chụp lá cà phê Arabica ở Kenya, đã cắt thành ô nhỏ (chủ yếu 128×128) và **có ảnh augment** (xem EDA).
 - Mô tả trên Kaggle của coffee-leaf-diseases: "1700+ images of coffee leaves with various diseases. Has annotations and image
   masks to eliminate backgrounds." Trang Kaggle **không ghi nguồn ảnh gốc**. Kiểu ảnh (nguyên lá trên nền giấy, 2048×1024)
-  giống bộ BRACOL nhưng **không phải cùng ảnh**: khi gộp BRACOL (07/12/2026), so pHash 1.747 lá BRACOL với toàn bộ ảnh
-  coffee-leaf-diseases cho khoảng cách nhỏ nhất là 6 (hai lá khác nhau); không có cặp nào ≤ 4.
+  giống bộ BRACOL. Khi gộp BRACOL (07/12/2026), pHash không thấy cặp nào ≤ 4 nên khi đó kết luận là hai bộ khác ảnh.
+  **Kết luận này sai:** bước gom nhóm lại (08/12/2026, ORB + RANSAC, xem `README.md`) cho thấy nhiều lá
+  coffee-leaf-diseases chính là lá BRACOL, chỉ bị cắt, đổi kích thước hoặc nén lại. 167 nhóm gồm cả hai nguồn
+  (1.981 ảnh). Các nhóm này đã được xếp vào cùng một split. Khả năng cao coffee-leaf-diseases được làm lại từ ảnh BRACOL,
+  nên khi trích dẫn cần ghi cả BRACOL.
 - **BRACOL:** lá Arabica chụp mặt dưới bằng điện thoại trên nền trắng, Espírito Santo (Brazil); nhãn bệnh chính + mức độ
   do chuyên gia hỗ trợ gán. Tải từ repo của chính tác giả [github.com/esgario/lara2018](https://github.com/esgario/lara2018)
   (`classification/dataset/`) vì file zip trên Mendeley trả lỗi 502 ngày 07/12/2026; số lá và nhãn khớp mô tả Mendeley
