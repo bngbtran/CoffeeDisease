@@ -25,7 +25,7 @@ class LabelScore(_message.Message):
     def __init__(self, label: _Optional[str] = ..., score: _Optional[float] = ...) -> None: ...
 
 class LeafResult(_message.Message):
-    __slots__ = ("x0", "y0", "x1", "y1", "detector_score", "label", "confidence", "top_k", "is_ood")
+    __slots__ = ("x0", "y0", "x1", "y1", "detector_score", "label", "confidence", "top_k", "is_ood", "also_present")
     X0_FIELD_NUMBER: _ClassVar[int]
     Y0_FIELD_NUMBER: _ClassVar[int]
     X1_FIELD_NUMBER: _ClassVar[int]
@@ -35,6 +35,7 @@ class LeafResult(_message.Message):
     CONFIDENCE_FIELD_NUMBER: _ClassVar[int]
     TOP_K_FIELD_NUMBER: _ClassVar[int]
     IS_OOD_FIELD_NUMBER: _ClassVar[int]
+    ALSO_PRESENT_FIELD_NUMBER: _ClassVar[int]
     x0: int
     y0: int
     x1: int
@@ -44,10 +45,11 @@ class LeafResult(_message.Message):
     confidence: float
     top_k: _containers.RepeatedCompositeFieldContainer[LabelScore]
     is_ood: bool
-    def __init__(self, x0: _Optional[int] = ..., y0: _Optional[int] = ..., x1: _Optional[int] = ..., y1: _Optional[int] = ..., detector_score: _Optional[float] = ..., label: _Optional[str] = ..., confidence: _Optional[float] = ..., top_k: _Optional[_Iterable[_Union[LabelScore, _Mapping]]] = ..., is_ood: _Optional[bool] = ...) -> None: ...
+    also_present: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, x0: _Optional[int] = ..., y0: _Optional[int] = ..., x1: _Optional[int] = ..., y1: _Optional[int] = ..., detector_score: _Optional[float] = ..., label: _Optional[str] = ..., confidence: _Optional[float] = ..., top_k: _Optional[_Iterable[_Union[LabelScore, _Mapping]]] = ..., is_ood: _Optional[bool] = ..., also_present: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class PredictResponse(_message.Message):
-    __slots__ = ("label", "confidence", "top_k", "is_ood", "heatmap_png", "model_version", "leaves", "image_width", "image_height")
+    __slots__ = ("label", "confidence", "top_k", "is_ood", "heatmap_png", "model_version", "leaves", "image_width", "image_height", "also_present")
     LABEL_FIELD_NUMBER: _ClassVar[int]
     CONFIDENCE_FIELD_NUMBER: _ClassVar[int]
     TOP_K_FIELD_NUMBER: _ClassVar[int]
@@ -57,6 +59,7 @@ class PredictResponse(_message.Message):
     LEAVES_FIELD_NUMBER: _ClassVar[int]
     IMAGE_WIDTH_FIELD_NUMBER: _ClassVar[int]
     IMAGE_HEIGHT_FIELD_NUMBER: _ClassVar[int]
+    ALSO_PRESENT_FIELD_NUMBER: _ClassVar[int]
     label: str
     confidence: float
     top_k: _containers.RepeatedCompositeFieldContainer[LabelScore]
@@ -66,7 +69,8 @@ class PredictResponse(_message.Message):
     leaves: _containers.RepeatedCompositeFieldContainer[LeafResult]
     image_width: int
     image_height: int
-    def __init__(self, label: _Optional[str] = ..., confidence: _Optional[float] = ..., top_k: _Optional[_Iterable[_Union[LabelScore, _Mapping]]] = ..., is_ood: _Optional[bool] = ..., heatmap_png: _Optional[bytes] = ..., model_version: _Optional[str] = ..., leaves: _Optional[_Iterable[_Union[LeafResult, _Mapping]]] = ..., image_width: _Optional[int] = ..., image_height: _Optional[int] = ...) -> None: ...
+    also_present: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, label: _Optional[str] = ..., confidence: _Optional[float] = ..., top_k: _Optional[_Iterable[_Union[LabelScore, _Mapping]]] = ..., is_ood: _Optional[bool] = ..., heatmap_png: _Optional[bytes] = ..., model_version: _Optional[str] = ..., leaves: _Optional[_Iterable[_Union[LeafResult, _Mapping]]] = ..., image_width: _Optional[int] = ..., image_height: _Optional[int] = ..., also_present: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class HealthRequest(_message.Message):
     __slots__ = ()

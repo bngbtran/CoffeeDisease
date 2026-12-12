@@ -1,54 +1,54 @@
 {
-  "model_version": "efficientnet_b0-20261208-f303eeaf",
+  "model_version": "efficientnet_b0-20261209-a9a4fe5b",
   "latency": {
     "no_heatmap": {
-      "p50_ms": 4.372250026790425,
-      "p95_ms": 5.4144199850270525
+      "p50_ms": 10.528300001169555,
+      "p95_ms": 13.183759999810713
     },
     "with_heatmap": {
-      "p50_ms": 8.353650016942993,
-      "p95_ms": 12.863359993207267
+      "p50_ms": 14.985749996412778,
+      "p95_ms": 24.285270004111204
     }
   },
   "serving_test": {
     "n": 1952,
-    "coverage": 0.9108606557377049,
-    "abstain_rate": 0.08913934426229508,
-    "ood_rate": 0.08196721311475409,
-    "selective_accuracy": 0.9735658042744657,
+    "coverage": 0.9282786885245902,
+    "abstain_rate": 0.07172131147540983,
+    "ood_rate": 0.06557377049180328,
+    "selective_accuracy": 0.977924944812362,
     "by_source_coverage": {
-      "bracol": 0.9193825042881647,
-      "cld": 0.9526699029126213,
-      "jmuben": 0.8798586572438163,
+      "bracol": 0.9331046312178388,
+      "cld": 0.9696601941747572,
+      "jmuben": 0.9222614840989399,
       "jmuben2": 0.7938931297709924
     }
   },
   "synthetic_ood": {
     "noise": {
-      "label": "miner",
+      "label": "unknown",
       "confidence": 1.0,
-      "is_ood": false
+      "is_ood": true
     },
     "flat_gray": {
       "label": "unknown",
-      "confidence": 0.3046,
+      "confidence": 0.44,
       "is_ood": true
     },
     "flat_blue": {
       "label": "unknown",
-      "confidence": 0.2952,
+      "confidence": 0.6858,
       "is_ood": true
     },
     "stripes": {
       "label": "unknown",
-      "confidence": 0.3401,
+      "confidence": 0.7016,
       "is_ood": true
     },
     "gradient": {
       "label": "unknown",
-      "confidence": 0.5513,
+      "confidence": 0.817,
       "is_ood": true
     }
   },
-  "synthetic_ood_abstain_rate": 0.8
+  "synthetic_ood_abstain_rate": 1.0
 }

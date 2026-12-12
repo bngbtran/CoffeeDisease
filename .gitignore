@@ -32,9 +32,17 @@ reports/**/*.csv.gz
 raw/
 dataset_build/
 
-# Trained models: models/vision*/ are shared with Git LFS (.gitattributes);
-# anything else under models/ (smoke runs, detector) stays local
+# Trained models: models/vision*/ and the leaf segmenter are shared with Git LFS (.gitattributes);
+# anything else under models/ (smoke runs, archive) stays local
 models/*
 !models/vision*/
 !models/vision*/*.onnx
 !models/vision*/*.pt
+!models/segmenter/
+!models/segmenter/*.onnx
+!models/segmenter/*.pt
+!models/sam/
+!models/sam/*.pt
+
+# Derived training cache (python -m vision.leaf_masks)
+.cache/

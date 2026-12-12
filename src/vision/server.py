@@ -1,6 +1,6 @@
 """gRPC server for the Vision service.
 
-python -m vision.server [--port 50051] [--model-dir models/vision] [--detector-dir models/detector]
+python -m vision.server [--port 50051] [--model-dir models/vision] [--detector-dir models/segmenter]
 """
 
 from __future__ import annotations
@@ -13,9 +13,9 @@ from concurrent import futures
 
 import grpc
 
-from vision.detector import load_detector
 from vision.inference import InvalidImageError, VisionPredictor
 from vision.proto import vision_pb2, vision_pb2_grpc
+from vision.sam_leaves import load_leaf_finder
 
 log = logging.getLogger("vision.server")
 
@@ -44,11 +44,13 @@ def to_proto(pred) -> vision_pb2.PredictResponse:  # noqa: ANN001
                 confidence=lf.confidence,
                 top_k=scores(lf.top_k),
                 is_ood=lf.is_ood,
+                also_present=lf.also_present,
             )  # fmt: skip
             for lf in pred.leaves
         ],
         image_width=w,
         image_height=h,
+        also_present=pred.also_present,
     )
 
 
@@ -72,11 +74,11 @@ class VisionServicer(vision_pb2_grpc.VisionServiceServicer):
 def serve(
     port: int,
     model_dir: str,
-    detector_dir: str = "models/detector",
+    detector_dir: str = "models/segmenter",
     workers: int = 4,
     predictor: VisionPredictor | None = None,
 ) -> grpc.Server:
-    predictor = predictor or VisionPredictor(model_dir, detector=load_detector(detector_dir))
+    predictor = predictor or VisionPredictor(model_dir, detector=load_leaf_finder(detector_dir))
     server = grpc.server(
         futures.ThreadPoolExecutor(max_workers=workers),
         options=[("grpc.max_receive_message_length", 12 * 1024 * 1024)],
@@ -92,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Vision gRPC server")
     parser.add_argument("--port", type=int, default=int(os.getenv("VISION_GRPC_PORT", "50051")))
     parser.add_argument("--model-dir", default=os.getenv("VISION_MODEL_DIR", "models/vision"))
-    parser.add_argument("--detector-dir", default=os.getenv("DETECTOR_MODEL_DIR", "models/detector"))
+    parser.add_argument("--detector-dir", default=os.getenv("DETECTOR_MODEL_DIR", "models/segmenter"))
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     serve(args.port, args.model_dir, args.detector_dir).wait_for_termination()

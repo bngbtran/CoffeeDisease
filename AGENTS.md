@@ -26,12 +26,12 @@ Kết quả đúng:
 
 | Lệnh | Kết quả đúng | Nếu sai |
 |---|---|---|
-| `git lfs ls-files` | 12 dòng, dòng nào cũng có dấu `*` sau mã | Dấu `-` nghĩa là mới có con trỏ, chưa có file thật. Cài Git LFS rồi chạy lại `git lfs pull`. Vẫn lỗi (ví dụ hết hạn mức LFS của repo) thì xin TuNV gửi tay đúng file đó |
+| `git lfs ls-files` | 17 dòng, dòng nào cũng có dấu `*` sau mã | Dấu `-` nghĩa là mới có con trỏ, chưa có file thật. Cài Git LFS rồi chạy lại `git lfs pull`. Vẫn lỗi (ví dụ hết hạn mức LFS của repo) thì xin TuNV gửi tay đúng file đó |
 | `python -m data.provenance verify` | `checked=10892 missing=0 modified=0 extra=0 -> OK` | `missing` thì chạy `git pull`. `extra` là ảnh thừa từ bản giải nén cũ: xem README mục 1, phần "Đã có repo trên máy". `modified` thì chạy `git checkout -- dataset` |
-| `python -m vision.field_eval` | Dòng cuối: `scored 8/11: correct 3, abstain 2, wrong 3 (labels confirmed: 0/11)` | Báo thiếu ảnh thì kiểm tra `datasets/field_test/images/` (phải có 11 file). Báo thiếu model thì quay lại `git lfs pull` |
+| `python -m vision.field_eval` | Dòng cuối: `scored 8/11: correct 6, abstain 0, wrong 2 (labels confirmed: 0/11)` (khoảng 3 phút; thêm `--no-detector`: `correct 3, abstain 3, wrong 2`) | Báo thiếu ảnh thì kiểm tra `datasets/field_test/images/` (phải có 11 file). Báo thiếu model thì quay lại `git lfs pull` |
 
-Không có file `models/detector/`, các lệnh vẫn chạy được (mọi ảnh được coi là ảnh một lá). Đó là bình thường, xem
-mục 3.
+Không có `models/segmenter/` và `models/sam/`, các lệnh vẫn chạy được (mọi ảnh được coi là ảnh một lá), nhưng `field_eval`
+sẽ ra kết quả như `--no-detector`. Khi đó chạy lại `git lfs pull`.
 
 ## 2. Repo có sẵn những gì (không cần tạo lại)
 
@@ -42,8 +42,11 @@ mục 3.
 | `dataset/eda/` | Notebook EDA trên dữ liệu raw và bảng thống kê ảnh | git |
 | `datasets/dataset.zip` | 144 MB, đúng các file trong `dataset/`. **Không cần giải nén**, chỉ để chia sẻ qua Drive hoặc USB | Git LFS |
 | `datasets/field_test/` | 11 ảnh chụp ngoài vườn (`images/`) và nhãn tạm (`labels.csv`) | git |
-| `models/vision/` | **Model chính** `efficientnet_b0-20261208-f303eeaf`: `model.onnx`, `model.pt`, `model_meta.json` | Git LFS (`.onnx`, `.pt`) |
-| `models/vision_noswap/`, `models/vision_oldsplit/` | Hai model cũ để so sánh: không thay nền (`73ffd17f`); dataset chia cũ (`c3a5b6da`) | Git LFS |
+| `models/vision/` | **Model chính** `efficientnet_b0-20261209-a9a4fe5b` (thay nền + cắt lá khỏi nền, `--leaf-mask 0.5`): `model.onnx`, `model.pt`, `model_meta.json` | Git LFS (`.onnx`, `.pt`) |
+| `models/vision_noswap/`, `models/vision_oldsplit/`, `models/vision_mask_ml/` | Model để so sánh: không thay nền (`73ffd17f`); dataset chia cũ (`c3a5b6da`); head multi-label (`e2550af4`). Model chính trước đó (`f303eeaf`) còn trong lịch sử git | Git LFS |
+| `models/segmenter/` | Leaf segmenter YOLO11n-seg (`leaf_segmenter.onnx`, `.pt`, `.json`): tách từng lá và cắt khỏi nền. Train trên BRACOT (CC BY 4.0); weights tạo bằng Ultralytics (AGPL-3.0) | Git LFS (`.onnx`, `.pt`) |
+| `models/sam/sam2.1_t.pt` | SAM 2.1 tiny (Apache-2.0, ~78 MB): tìm các lá mà segmenter bỏ sót (`src/vision/sam_leaves.py`). Cần `torch` + `ultralytics` (có trong `msa`). `SAM_MODEL_DIR=none` để tắt | Git LFS |
+| `.cache/leaf_masked/` | **Không có trong git**: ảnh lá đã cắt khỏi nền, chỉ cần khi train với `--leaf-mask`. Tạo lại: `python -m vision.leaf_masks` (khoảng 5 phút) | |
 | `mlflow.db`, `mlruns/` | Lịch sử các lần train ngày 08/12/2026. Đường dẫn artifact là đường dẫn tương đối, phải chạy từ thư mục gốc repo | git, `.onnx` qua LFS |
 | `reports/train/*.log`, `reports/vision/*.json`, `docs/model-card.md` | Log train, benchmark, kết quả ảnh thực địa, model card | git |
 | `data/coffeedoc.db` | Database SQLite rỗng của web demo | git |
@@ -53,7 +56,6 @@ mục 3.
 | Thứ | Cần khi nào | Lấy ở đâu | Đặt vào đâu |
 |---|---|---|---|
 | **Dữ liệu raw** (khoảng 2,3 GB: JMuBEN, coffee-leaf-diseases, BRACOL) | **Chỉ khi build lại dataset từ đầu** (`make data-build`, `make data-add-bracol`). Train, đánh giá, chạy web demo đều **không cần** | **Xin TuNV gửi tay** (Drive hoặc USB). Hoặc tự tải từ nguồn gốc theo [docs/team-guide.md](docs/team-guide.md) §7 | Chép nguyên nội dung thư mục `data_raw` của TuNV vào `raw/` ở thư mục gốc repo, để có `raw/JMuBEN/`, `raw/coffee-leaf-diseases/`, `raw/bracol/`, `raw/README.md` và các file `*.csv` (layout khai báo trong `configs/data.yaml`). `raw/` bị `.gitignore` chặn, không commit |
-| **Leaf detector** (`models/detector/`, khoảng 92 MB) | Chỉ để tách từng lá trong ảnh nhiều lá. Không có thì app vẫn chạy | Chưa ai trong nhóm tạo, TuNV cũng không có. Tự tạo (cần mạng): `pip install transformers`, rồi `python scripts\export_leaf_detector.py` | Script tự ghi vào `models/detector/` |
 | **`.env`** | Chỉ khi bật LLM cho trợ lý tư vấn hoặc dùng Postgres. Mặc định app chạy không cần | `copy .env.example .env` rồi điền. Key API dùng của mình hoặc xin TuNV | Thư mục gốc repo. **Không bao giờ commit `.env`** |
 | **Model Ollama** | Chỉ khi chạy LLM trên máy (`LLM_PROVIDER=ollama`) | `ollama pull qwen2.5:3b-instruct` | Ollama tự quản lý |
 | **Môi trường Python** | Luôn cần | README mục 2 (conda `msa`, Python 3.12) | |
@@ -83,7 +85,7 @@ mục 3.
   hoặc file nhận riêng từ trước. Làm theo README mục 1, phần "Đã có repo trên máy".
 - **Mọi lệnh Python** chạy từ thư mục gốc repo với `PYTHONPATH=src`, trong môi trường conda `msa`.
 - **Trước khi push** chạy `ruff check src tests scripts`, `ruff format --check src tests scripts` và `pytest` (hiện
-  có 99 test đạt, 1 test bị bỏ qua).
+  có 111 test đạt, 1 test bị bỏ qua).
 
 ## 5. Tài liệu
 

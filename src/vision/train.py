@@ -1,6 +1,13 @@
 """Train, calibrate, evaluate and export the leaf-disease classifier.
 
     python -m vision.train [--config configs/vision.yaml] [--epochs N] [--out-dir DIR]
+                           [--leaf-mask P] [--multilabel]
+
+``--leaf-mask P`` (``train.leaf_mask``): whole leaves on paper are shown cut out of their background (flat
+``FILL_RGB``, cache built by ``python -m vision.leaf_masks``) with probability P in training, and always in
+val/test, which is how the leaf segmenter presents a leaf at serving time.
+``--multilabel`` (``train.multilabel``): one sigmoid per class trained on ``labels_all`` (a leaf can carry two
+diseases), instead of a softmax over ``label``.
 
 Outputs (``--out-dir``, else ``serving.model_dir`` = ``models/vision/``; a ``--limit`` smoke test
 writes to ``models/smoke/`` so it never replaces the model committed in git):
@@ -32,6 +39,7 @@ from torchvision import transforms as T
 from vision import metrics as M
 from vision.background import WHOLE_LEAF_VARIANTS, BackgroundSwap
 from vision.config import IMAGENET_MEAN, IMAGENET_STD, load_config
+from vision.leaf_masks import load_index
 from vision.model import CamClassifier, build_model, set_backbone_trainable
 
 
@@ -44,10 +52,17 @@ class LeafDataset(Dataset):
         transform: T.Compose,
         swap: BackgroundSwap | None = None,
         swap_p: float = 0.0,
+        masked: dict[str, Path] | None = None,
+        mask_p: float = 0.0,
     ) -> None:
         self.rel = list(frame["path"])
         self.paths = [root / p for p in self.rel]
         self.targets = [labels.index(lbl) for lbl in frame["label"]]
+        labels_all = frame["labels_all"] if "labels_all" in frame else frame["label"]
+        self.multi = M.multi_hot(list(labels_all), labels)
+        # cut-out copy of the leaf on a flat background (vision/leaf_masks.py), used with probability mask_p
+        self.masked = [(masked or {}).get(p) for p in self.rel]
+        self.mask_p = mask_p
         self.transform = transform
         # whole leaves on paper may be moved into a garden-like scene (src/vision/background.py)
         self.swap, self.swap_p = swap, swap_p
@@ -57,15 +72,34 @@ class LeafDataset(Dataset):
     def __len__(self) -> int:
         return len(self.paths)
 
-    def __getitem__(self, i: int) -> tuple[torch.Tensor, int]:
-        with Image.open(self.paths[i]) as im:
+    def __getitem__(self, i: int) -> tuple[torch.Tensor, int, torch.Tensor]:
+        # torch's RNG is seeded per DataLoader worker and epoch; numpy's is not
+        rng = np.random.default_rng(int(torch.randint(0, 2**62, ()).item()))
+        use_mask = self.masked[i] is not None and (self.mask_p >= 1 or rng.random() < self.mask_p)
+        with Image.open(self.masked[i] if use_mask else self.paths[i]) as im:
             img = im.convert("RGB")
-        if self.swap is not None and self.whole_leaf[i]:
-            # torch's RNG is seeded per DataLoader worker and epoch; numpy's is not
-            rng = np.random.default_rng(int(torch.randint(0, 2**62, ()).item()))
-            if rng.random() < self.swap_p:
-                img = self.swap(img, self.rel[i], rng)
-        return self.transform(img), self.targets[i]
+        if not use_mask and self.swap is not None and self.whole_leaf[i] and rng.random() < self.swap_p:
+            img = self.swap(img, self.rel[i], rng)
+        return self.transform(img), self.targets[i], torch.from_numpy(self.multi[i])
+
+
+class SmoothBCE(nn.Module):
+    """BCE-with-logits on multi-hot targets pulled towards 0.5 by ``smoothing`` (as label smoothing does)."""
+
+    def __init__(self, pos_weight: torch.Tensor, smoothing: float = 0.0) -> None:
+        super().__init__()
+        self.loss = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+        self.smoothing = smoothing
+
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        return self.loss(logits, targets * (1 - self.smoothing) + self.smoothing / 2)
+
+
+def pos_weights(multi: np.ndarray, cap: float = 4.0) -> torch.Tensor:
+    """sqrt(negatives / positives) per class, capped: rare classes count more without exploding."""
+    pos = multi.sum(axis=0)
+    w = np.sqrt((len(multi) - pos) / np.maximum(pos, 1))
+    return torch.tensor(np.clip(w, 1.0, cap), dtype=torch.float32)
 
 
 def build_transforms(size: int, jitter: float) -> tuple[T.Compose, T.Compose]:
@@ -104,7 +138,7 @@ def predict_logits(
     device = device or torch.device("cpu")
     model.eval()
     out, ys = [], []
-    for x, y in loader:
+    for x, y, *_ in loader:
         logits, _ = model(x.to(device, non_blocking=True))
         out.append(logits.float().cpu().numpy())
         ys.append(y.numpy())
@@ -122,15 +156,24 @@ def class_weights(targets: list[int], n: int) -> torch.Tensor:
     return torch.tensor(w, dtype=torch.float32)
 
 
-def train_one_epoch(model, loader, criterion, optimizer, scheduler=None, device=None) -> float:  # noqa: ANN001
+def train_one_epoch(  # noqa: PLR0913
+    model: nn.Module,
+    loader: DataLoader,
+    criterion: nn.Module,
+    optimizer: torch.optim.Optimizer,
+    scheduler: Any = None,
+    device: torch.device | None = None,
+    multilabel: bool = False,
+) -> float:
     device = device or torch.device("cpu")
     model.train()
     total, n = 0.0, 0
-    for x, y in loader:
-        x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+    for x, y, multi in loader:
+        target = multi if multilabel else y
+        x, target = x.to(device, non_blocking=True), target.to(device, non_blocking=True)
         optimizer.zero_grad()
         logits, _ = model(x)
-        loss = criterion(logits, y)
+        loss = criterion(logits, target)
         loss.backward()
         optimizer.step()
         if scheduler is not None:
@@ -156,12 +199,19 @@ def export_onnx(model: CamClassifier, path: Path, size: int) -> None:
 
 
 def evaluate_split(
-    logits: np.ndarray, y: np.ndarray, frame: pd.DataFrame, labels: list[str], temperature: float
+    logits: np.ndarray,
+    y: np.ndarray,
+    frame: pd.DataFrame,
+    labels: list[str],
+    temperature: float,
+    head: str = "softmax",
 ) -> dict[str, Any]:
-    probs = M.softmax(logits, temperature)
+    probs = M.probabilities(logits, temperature, head)
     pred = probs.argmax(axis=1)
     report = M.classification_report(y, pred, labels)
     report["ece"] = M.expected_calibration_error(probs, y)
+    labels_all = frame["labels_all"] if "labels_all" in frame else frame["label"]
+    report["multilabel"] = M.multilabel_report(probs, M.multi_hot(list(labels_all), labels), labels)
     report["by_source"] = {}
     for source in sorted(frame["source"].unique()):
         m = (frame["source"] == source).to_numpy()
@@ -193,10 +243,22 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     parser.add_argument(
         "--out-dir", type=Path, default=None, help=f"default: serving.model_dir, or {SMOKE_DIR} with --limit"
     )
+    parser.add_argument("--leaf-mask", type=float, default=None, help="override train.leaf_mask (0..1)")
+    parser.add_argument("--multilabel", action="store_true", help="override train.multilabel = true")
     args = parser.parse_args(argv)
 
     cfg = load_config(args.config)
     tc, labels, size = cfg["train"], cfg["labels"], cfg["image_size"]
+    if args.leaf_mask is not None:
+        tc["leaf_mask"] = args.leaf_mask
+    if args.multilabel:
+        tc["multilabel"] = True
+    mask_p, multilabel = float(tc.get("leaf_mask", 0.0)), bool(tc.get("multilabel", False))
+    head = "multilabel" if multilabel else "softmax"
+    masked = load_index() if mask_p > 0 else {}
+    if mask_p > 0 and not masked:
+        print("train.leaf_mask > 0 but no cache: run  python -m vision.leaf_masks", file=sys.stderr)
+        return 2
     epochs = args.epochs or tc["epochs"]
     seed_everything(tc["seed"])
     torch.set_num_threads(max(1, torch.get_num_threads()))
@@ -220,14 +282,18 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
             (tr["label"] == "healthy") & tr["variant"].isin(WHOLE_LEAF_VARIANTS), "path"
         ].tolist()
         swap = BackgroundSwap(root, clutter)
+    # val/test (and train_eval) show whole leaves cut out, as the leaf segmenter serves them
+    eval_p = 1.0 if mask_p > 0 else 0.0
     ds = {
-        s: LeafDataset(f, root, labels, t_train, swap, swap_p)
+        s: LeafDataset(f, root, labels, t_train, swap, swap_p, masked, mask_p)
         if s == "train"
-        else LeafDataset(f, root, labels, t_eval)
+        else LeafDataset(f, root, labels, t_eval, masked=masked, mask_p=eval_p)
         for s, f in frames.items()
     }
     # the train images again, without augmentation: train-vs-val/test gap of the final model (overfitting)
-    ds["train_eval"] = LeafDataset(frames["train"], root, labels, t_eval)
+    ds["train_eval"] = LeafDataset(frames["train"], root, labels, t_eval, masked=masked, mask_p=eval_p)
+    if mask_p > 0:  # the photos as they are (no cut-out): what a client without the segmenter sends
+        ds["test_unmasked"] = LeafDataset(frames["test"], root, labels, t_eval)
     loaders = {
         s: DataLoader(
             d,
@@ -241,10 +307,13 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     }
 
     model = build_model(cfg["model"]["arch"], len(labels), cfg["model"]["pretrained"]).to(device)
-    criterion = nn.CrossEntropyLoss(
-        weight=class_weights(ds["train"].targets, len(labels)).to(device),
-        label_smoothing=tc["label_smoothing"],
-    )
+    if multilabel:
+        criterion: nn.Module = SmoothBCE(pos_weights(ds["train"].multi).to(device), tc["label_smoothing"])
+    else:
+        criterion = nn.CrossEntropyLoss(
+            weight=class_weights(ds["train"].targets, len(labels)).to(device),
+            label_smoothing=tc["label_smoothing"],
+        )
 
     import mlflow
 
@@ -284,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
                 sched = torch.optim.lr_scheduler.CosineAnnealingLR(
                     opt, T_max=max(1, (epochs - 1) * len(loaders["train"]))
                 )
-            loss = train_one_epoch(model, loaders["train"], criterion, opt, sched, device)
+            loss = train_one_epoch(model, loaders["train"], criterion, opt, sched, device, multilabel)
             vl, vy = predict_logits(model, loaders["val"], device)
             vr = M.classification_report(vy, vl.argmax(1), labels)
             val_loss = cross_entropy(vl, vy)
@@ -316,14 +385,21 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
 
         model.load_state_dict(torch.load(out_dir / "model.pt", weights_only=True, map_location=device))
         vl, vy = predict_logits(model, loaders["val"], device)
-        temperature = M.fit_temperature(vl, vy)
-        ood_threshold = float(np.quantile(M.energy(vl, temperature), cfg["serving"]["ood_quantile"]))
+        if multilabel:
+            temperature = M.fit_temperature_sigmoid(vl, ds["val"].multi)
+        else:
+            temperature = M.fit_temperature(vl, vy)
+        ood_scores = M.ood_score(vl, temperature, head)
+        ood_threshold = float(np.quantile(ood_scores, cfg["serving"]["ood_quantile"]))
         tl, ty = predict_logits(model, loaders["test"], device)
         rl, ry = predict_logits(model, loaders["train_eval"], device)
-        val_report = evaluate_split(vl, vy, frames["val"], labels, temperature)
-        test_report = evaluate_split(tl, ty, frames["test"], labels, temperature)
-        test_report["ece_uncalibrated"] = M.expected_calibration_error(M.softmax(tl, 1.0), ty)
-        train_report = evaluate_split(rl, ry, frames["train"], labels, temperature)
+        val_report = evaluate_split(vl, vy, frames["val"], labels, temperature, head)
+        test_report = evaluate_split(tl, ty, frames["test"], labels, temperature, head)
+        test_report["ece_uncalibrated"] = M.expected_calibration_error(M.probabilities(tl, 1.0, head), ty)
+        train_report = evaluate_split(rl, ry, frames["train"], labels, temperature, head)
+        if "test_unmasked" in loaders:
+            ul, uy = predict_logits(model, loaders["test_unmasked"], device)
+            test_report["unmasked"] = evaluate_split(ul, uy, frames["test"], labels, temperature, head)
         for report, (lg, yy) in ((train_report, (rl, ry)), (val_report, (vl, vy)), (test_report, (tl, ty))):
             report["loss"] = cross_entropy(lg, yy)
 
@@ -336,6 +412,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
             "image_size": size,
             "mean": IMAGENET_MEAN,
             "std": IMAGENET_STD,
+            "head": head,
+            "leaf_mask": mask_p,
             "temperature": temperature,
             "ood_energy_threshold": ood_threshold,
             "confidence_threshold": cfg["serving"]["confidence_threshold"],

@@ -1,0 +1,47 @@
+device: cpu
+2026/12/09 18:41:55 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at D:\LIBRARY\MINICONDA\Conda\envs\msa\Lib\site-packages\mlflow\assistant\skills\mlflow-trace-instrumentation\SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+output: models\vision_mask
+epoch 1/8 loss=1.1196 val_loss=0.7184 val_acc=0.7802 val_macro_f1=0.7505 (389s)
+epoch 2/8 loss=0.7416 val_loss=0.3527 val_acc=0.9037 val_macro_f1=0.8823 (748s)
+epoch 3/8 loss=0.6366 val_loss=0.3189 val_acc=0.9220 val_macro_f1=0.9048 (716s)
+epoch 4/8 loss=0.5953 val_loss=0.3315 val_acc=0.9159 val_macro_f1=0.8941 (714s)
+epoch 5/8 loss=0.5749 val_loss=0.3386 val_acc=0.9166 val_macro_f1=0.9004 (713s)
+epoch 6/8 loss=0.5651 val_loss=0.2745 val_acc=0.9349 val_macro_f1=0.9203 (717s)
+epoch 7/8 loss=0.5501 val_loss=0.2704 val_acc=0.9403 val_macro_f1=0.9273 (715s)
+epoch 8/8 loss=0.5464 val_loss=0.2706 val_acc=0.9491 val_macro_f1=0.9330 (705s)
+{
+  "version": "efficientnet_b0-20261209-a9a4fe5b",
+  "temperature": 0.6,
+  "train_eval_accuracy": 0.987540192926045,
+  "val_accuracy": 0.9491180461329715,
+  "test_accuracy": 0.9426229508196722,
+  "loss_train_val_test": [
+    0.16279757022857666,
+    0.2706364393234253,
+    0.2692469358444214
+  ],
+  "test_macro_f1": 0.913464982286043,
+  "test_ece": 0.021576284125569417,
+  "by_source": {
+    "bracol": {
+      "n": 583,
+      "accuracy": 0.934819897084048,
+      "macro_f1": 0.921958501366347
+    },
+    "cld": {
+      "n": 824,
+      "accuracy": 0.9684466019417476,
+      "macro_f1": 0.968879079360982
+    },
+    "jmuben": {
+      "n": 283,
+      "accuracy": 0.9151943462897526,
+      "macro_f1": 0.9000106428267348
+    },
+    "jmuben2": {
+      "n": 262,
+      "accuracy": 0.9083969465648855,
+      "macro_f1": 0.9750000000000001
+    }
+  }
+}

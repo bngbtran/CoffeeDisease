@@ -86,7 +86,8 @@ Dataset đã được làm sạch và chia sẵn: bỏ ảnh trùng và gần tr
 Model đã train có sẵn trong git (Git LFS, tải về cùng `git lfs pull` ở §1), nên **có thể bỏ qua bước train** và chạy
 web demo ngay:
 - `models/vision/`: model chính, API dùng mặc định.
-- `models/vision_noswap/`, `models/vision_oldsplit/`: hai model cũ để so sánh (không thay nền; dataset chia cũ).
+- `models/vision_noswap/`, `models/vision_oldsplit/`, `models/vision_mask_ml/`: model để so sánh (không thay nền; dataset chia cũ; head multi-label).
+- `models/segmenter/`: leaf segmenter, tách từng lá và cắt khỏi nền trước khi phân loại.
 
 Mỗi thư mục có `model.onnx`, `model.pt` và `model_meta.json`. Kết quả từng model xem README, mục "Cải tiến".
 
@@ -119,14 +120,13 @@ Mở <http://localhost:8000>. Giao diện có 4 tab: Chẩn đoán, Lịch sử,
 
 ### Tuỳ chọn
 
-**Tách từng lá trong ảnh nhiều lá.** Cần tạo model leaf detector (OWLv2, khoảng 92 MB sau khi nén int8). Bước này tải model từ Hugging Face nên cần mạng:
+**Tách từng lá trong ảnh nhiều lá.** Dùng leaf segmenter YOLO11n-seg (`models/segmenter/`, khoảng 12 MB, khoảng 0,1–0,3 s/ảnh trên CPU). Model này train trên ảnh cây cà phê ngoài vườn (BRACOT, CC BY 4.0). Mỗi lá tìm được sẽ được cắt khỏi nền, phần nền tô một màu phẳng rồi mới phân loại. Nếu thiếu file `.onnx`, tạo lại từ file `.pt` (cần `pip install ultralytics` một lần):
 
 ```bat
-pip install transformers
-python scripts\export_leaf_detector.py
+python scripts\export_leaf_segmenter.py --weights models\segmenter\leaf_segmenter.pt
 ```
 
-Không có detector thì app vẫn chạy, mọi ảnh được chẩn đoán như ảnh một lá. Chẩn đoán từng lá trên ảnh chụp ngoài vườn hiện **chưa tin cậy**, xem `docs/mvp.md` §4.
+Không có segmenter thì app vẫn chạy, mọi ảnh được chẩn đoán như ảnh một lá. Chẩn đoán từng lá trên ảnh chụp ngoài vườn hiện **chưa tin cậy**, xem `docs/mvp.md` §4.
 
 **Bật LLM cho phần tư vấn.** Mặc định app không dùng LLM: câu trả lời được ghép từ knowledge base. Để bật LLM chạy trên máy:
 

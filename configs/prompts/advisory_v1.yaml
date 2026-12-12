@@ -37,6 +37,8 @@ answer: |
 
   CÂU HỎI: {question}
 
+  Nếu ảnh có nhiều lá: danh sách từng lá đã được hiển thị cho người dùng, KHÔNG liệt kê lại số thứ tự lá;
+  chỉ nói chung về các bệnh tìm thấy.
   Hãy trả lời theo cấu trúc (bỏ phần không liên quan):
   - Nhận định ngắn về tình trạng lá
   - Các bước xử lý cụ thể, đánh số

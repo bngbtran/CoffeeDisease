@@ -1,0 +1,8 @@
+{
+  "source": "CoffeeLeaf-AI deployment/leaf_segmenter.pt (YOLO11n-seg, class 'leaf')",
+  "trained_on": "BRACOT, Krohling et al., Mendeley Data doi:10.17632/pmkbyjpf6k.1 (CC BY 4.0)",
+  "metrics": {"val_map50_95": 0.814, "test_map50_95": 0.857, "test_recall": 0.853},
+  "license_note": "weights produced with Ultralytics YOLO (AGPL-3.0)",
+  "image_size": 640,
+  "conf": 0.25
+}

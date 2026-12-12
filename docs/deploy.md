@@ -53,8 +53,8 @@ Gói free của Render sẽ "ngủ" sau 15 phút không có truy cập. Lần m�
 | `DATABASE_URL` | `sqlite:///data/coffeedoc.db` | SQLite (dev) hoặc Postgres/Supabase (`postgres://`, `postgresql://` đều được) |
 | `VISION_MODEL_DIR` | `models/vision` | Thư mục model |
 | `VISION_MODEL_URL` | rỗng | Tải `model.onnx` + `model_meta.json` nếu chưa có |
-| `DETECTOR_MODEL_DIR` | `models/detector` | Leaf detector (tách từng lá trong ảnh nhiều lá). Không có thì mọi ảnh được chẩn đoán như ảnh một lá |
-| `DETECTOR_MODEL_URL` | rỗng | Tải `leaf_detector.int8.onnx` + `leaf_detector.json` nếu chưa có. File ~92 MB, khi chạy cần thêm ~1 GB RAM và ~5 s/ảnh trên CPU, nên gói free 512 MB của Render **không đủ**: để trống biến này trên gói free |
+| `DETECTOR_MODEL_DIR` | `models/segmenter` | Leaf segmenter (tách từng lá trong ảnh nhiều lá, cắt lá khỏi nền). Không có thì mọi ảnh được chẩn đoán như ảnh một lá |
+| `DETECTOR_MODEL_URL` | rỗng | Tải `leaf_segmenter.onnx` + `leaf_segmenter.json` nếu chưa có. File ~12 MB, ~0,1–0,3 s/ảnh trên CPU |
 | `VISION_GRPC_ADDR` | rỗng | Rỗng = chạy model trong process. `host:50051` = gọi Vision service qua gRPC (docker compose) |
 | `ADMIN_TOKEN` | rỗng | Nếu đặt, `GET /stats` cần header `X-Admin-Token` |
 | `RATE_LIMIT_PER_MINUTE` | 30 | Số request mỗi IP mỗi phút cho `/diagnose`, `/chat` |

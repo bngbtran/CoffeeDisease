@@ -95,7 +95,9 @@ Model đã train có sẵn trong git (Git LFS), **không cần train** để ch�
 
 | Thư mục | Model | Dùng để |
 |---|---|---|
-| `models/vision/` | `efficientnet_b0-20261208-f303eeaf`: dataset chia lại + thay nền | **Model chính**, API và các script đánh giá dùng mặc định |
+| `models/vision/` | `efficientnet_b0-20261209-a9a4fe5b`: dataset chia lại + thay nền + cắt lá khỏi nền | **Model chính**, API và các script đánh giá dùng mặc định |
+| `models/vision_mask_ml/` | `efficientnet_b0-20261209-e2550af4`: như trên, head multi-label | So sánh head multi-label (thấy được hai bệnh trên một lá) |
+| `models/segmenter/` | YOLO11n-seg, train trên ảnh vườn BRACOT | Tách từng lá trong ảnh và cắt khỏi nền (không có thì cả ảnh coi là một lá) |
 | `models/vision_noswap/` | `efficientnet_b0-20261208-73ffd17f`: dataset chia lại, không thay nền | So sánh tác dụng của bước thay nền |
 | `models/vision_oldsplit/` | `efficientnet_b0-20261208-c3a5b6da`: dataset chia cũ (còn rò rỉ) | So sánh trước / sau khi gom nhóm lại |
 
@@ -267,7 +269,7 @@ docs/          tài liệu thiết kế, model card, hướng dẫn nhóm
 notebooks/     chỉ để khám phá
 dataset/       dataset đã chia: ảnh 224×224, metadata, manifest, EDA (xem dataset/README.md)
 datasets/      dataset.zip (Git LFS) và field_test/ (nhãn ảnh thực địa)
-models/        model đã train (Git LFS): vision/ là model chính, vision_noswap/ và vision_oldsplit/ để so sánh
+models/        model đã train (Git LFS): vision/ là model chính, segmenter/ tách lá, các vision_*/ để so sánh
 mlflow.db      lịch sử train MLflow, artifact trong mlruns/ (xem bằng mlflow ui)
 ```
 

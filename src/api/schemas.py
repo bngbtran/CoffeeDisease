@@ -20,6 +20,9 @@ class LeafOut(BaseModel):
     confidence: float
     top_k: list[LabelScore]
     is_ood: bool
+    also_present: list[Label] = Field(
+        default_factory=list, description="Other diseases the multi-label model also sees (p >= 0.5)"
+    )
 
 
 class PredictionOut(BaseModel):
@@ -28,6 +31,9 @@ class PredictionOut(BaseModel):
     confidence: float
     top_k: list[LabelScore]
     is_ood: bool
+    also_present: list[Label] = Field(
+        default_factory=list, description="Other diseases the multi-label model also sees (p >= 0.5)"
+    )
     heatmap_png: str | None = Field(None, description="base64 PNG (CAM heatmap of the main leaf)")
     model_version: str
     leaves: list[LeafOut] = Field(

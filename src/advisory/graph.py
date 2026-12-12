@@ -209,18 +209,33 @@ class Advisor:
             return self._leaves_summary(vr, leaves)
         if vr["label"] == "unknown":
             return f"Ảnh chưa đủ rõ để kết luận (khả năng cao nhất: {LABEL_VI[vr['top_k'][0]['label']]})."
-        return f"Kết quả ảnh: **{LABEL_VI[vr['label']]}** (độ tin cậy {vr['confidence']:.0%})."
+        text = f"Kết quả ảnh: **{LABEL_VI[vr['label']]}** (độ tin cậy {vr['confidence']:.0%})."
+        also = [LABEL_VI[d] for d in vr.get("also_present") or [] if d in LABEL_VI]
+        if also:
+            text += f" Lá cũng có dấu hiệu **{', '.join(also)}**; hỏi thêm để mình hướng dẫn xử lý."
+        return text
 
     @staticmethod
     def _leaves_summary(vr: dict[str, Any], leaves: list[dict[str, Any]]) -> str:
-        """One line per detected leaf, then which disease the advice below is about."""
-        parts = []
+        """Leaves grouped by result (numbers as drawn on the photo), then the disease the advice is about."""
+        groups: dict[str, list[str]] = {}
+        unsure: list[str] = []
         for i, leaf in enumerate(leaves, start=1):
-            if leaf["is_ood"] or leaf["label"] == "unknown":
-                parts.append(f"lá {i}: chưa rõ")
-            else:
-                parts.append(f"lá {i}: {LABEL_VI[leaf['label']]} ({leaf['confidence']:.0%})")
-        lines = [f"Ảnh có **{len(leaves)} lá**, kết quả từng lá: " + "; ".join(parts) + "."]
+            labels = [leaf["label"], *(leaf.get("also_present") or [])]
+            for lbl in labels:
+                groups.setdefault(lbl, []).append(str(i))
+            if leaf["is_ood"] and leaf["label"] != "unknown":
+                unsure.append(str(i))
+        order = [*LABEL_VI, "unknown"]
+        parts = [
+            f"**{LABEL_VI.get(lbl, 'Chưa rõ')}**: lá {', '.join(nums)}"
+            for lbl, nums in sorted(
+                groups.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 9
+            )
+        ]
+        lines = [f"Ảnh có **{len(leaves)} lá**. " + " · ".join(parts) + "."]
+        if unsure:
+            lines.append(f"Kết quả chưa chắc chắn (lá khác ảnh model đã học): lá {', '.join(unsure)}.")
         diseases = sorted({lf["label"] for lf in leaves} - {"healthy", "unknown"}, key=list(LABEL_VI).index)
         if len(diseases) >= 2:
             others = ", ".join(LABEL_VI[d] for d in diseases if d != vr["label"])
@@ -265,6 +280,11 @@ class Advisor:
                 used_llm = True
             except LLMError:
                 answer = None
+            leaves = (state.get("vision_result") or {}).get("leaves") or []
+            summary = self._vision_summary(state)
+            if answer is not None and summary and len(leaves) >= 2:
+                # the per-leaf list is shown exactly as computed; a small LLM garbles long lists of numbers
+                answer = summary + "\n\n" + answer
         if answer is None:
             answer = self._extractive(state)
         return {"answer": answer, "used_llm": used_llm}

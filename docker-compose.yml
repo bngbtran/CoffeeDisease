@@ -6,8 +6,8 @@
 services:
   vision:
     build: { context: ., dockerfile: infra/docker/Dockerfile.vision }
-    # models/detector is optional (make export-detector): without it every photo is one leaf
-    volumes: ["./models/vision:/app/models/vision:ro", "./models/detector:/app/models/detector:ro"]
+    # models/segmenter is optional (make export-detector): without it every photo is one leaf
+    volumes: ["./models/vision:/app/models/vision:ro", "./models/segmenter:/app/models/segmenter:ro"]
     restart: unless-stopped
 
   api:

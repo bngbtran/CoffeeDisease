@@ -311,6 +311,11 @@ components:
         is_ood:
           type: boolean
           description: true nếu ảnh không phải lá cà phê hoặc chất lượng quá kém
+        also_present:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiseaseLabel"
+          description: Bệnh khác cũng thấy trên lá (model multi-label, xác suất >= 0.5). Rỗng với model softmax
         heatmap_png:
           type: [string, "null"]
           contentEncoding: base64
@@ -358,6 +363,11 @@ components:
             $ref: "#/components/schemas/LabelScore"
         is_ood:
           type: boolean
+        also_present:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiseaseLabel"
+          description: Bệnh khác cũng thấy trên lá (model multi-label, xác suất >= 0.5). Rỗng với model softmax
     Citation:
       type: object
       required: [id, title, source]

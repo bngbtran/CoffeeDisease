@@ -112,6 +112,7 @@ def prediction_out(pred: DiseasePrediction) -> PredictionOut:
         confidence=pred.confidence,
         top_k=pred.top_k,
         is_ood=pred.is_ood,
+        also_present=pred.also_present,
         heatmap_png=base64.b64encode(pred.heatmap_png).decode() if pred.heatmap_png else None,
         model_version=pred.model_version,
         leaves=[
@@ -123,6 +124,7 @@ def prediction_out(pred: DiseasePrediction) -> PredictionOut:
                 confidence=lf.confidence,
                 top_k=lf.top_k,
                 is_ood=lf.is_ood,
+                also_present=lf.also_present,
             )  # fmt: skip
             for i, lf in enumerate(pred.leaves, start=1)
         ],

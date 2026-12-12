@@ -72,10 +72,12 @@ class GrpcVisionClient:
                     confidence=clip01(lf.confidence),
                     top_k=scores(lf.top_k),
                     is_ood=lf.is_ood,
+                    also_present=list(lf.also_present),
                 )  # fmt: skip
                 for lf in r.leaves
             ],
             image_size=(r.image_width, r.image_height) if r.image_width else None,
+            also_present=list(r.also_present),
         )
 
     def health(self) -> str:
@@ -90,11 +92,11 @@ class GrpcVisionClient:
 class LocalVisionClient:
     """Runs the ONNX model in the same process."""
 
-    def __init__(self, model_dir: str = "models/vision", detector_dir: str = "models/detector") -> None:
-        from vision.detector import load_detector
+    def __init__(self, model_dir: str = "models/vision", detector_dir: str = "models/segmenter") -> None:
         from vision.inference import VisionPredictor
+        from vision.sam_leaves import load_leaf_finder
 
-        self.predictor = VisionPredictor(model_dir, detector=load_detector(detector_dir))
+        self.predictor = VisionPredictor(model_dir, detector=load_leaf_finder(detector_dir))
 
     def predict(
         self, image: bytes, include_heatmap: bool = True, detect_leaves: bool = False

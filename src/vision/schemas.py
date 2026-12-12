@@ -23,6 +23,10 @@ class LeafPrediction(BaseModel):
     confidence: float = Field(ge=0, le=1)
     top_k: list[LabelScore]
     is_ood: bool
+    also_present: list[Label] = Field(
+        default_factory=list,
+        description="Other diseases the multi-label model also sees on the leaf (p >= 0.5); empty otherwise",
+    )
 
 
 class DiseasePrediction(BaseModel):
@@ -30,6 +34,10 @@ class DiseasePrediction(BaseModel):
     confidence: float = Field(ge=0, le=1, description="Calibrated probability of the top class")
     top_k: list[LabelScore]
     is_ood: bool = Field(description="Image is probably not a coffee leaf / unusable")
+    also_present: list[Label] = Field(
+        default_factory=list,
+        description="Other diseases the multi-label model also sees on the leaf (p >= 0.5); empty otherwise",
+    )
     heatmap_png: bytes | None = None
     model_version: str
     leaves: list[LeafPrediction] = Field(

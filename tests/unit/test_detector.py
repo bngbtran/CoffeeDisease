@@ -1,9 +1,19 @@
-"""Leaf detector post-processing and the per-leaf aggregation (no model needed)."""
+"""Leaf segmenter post-processing and the per-leaf aggregation (no model needed)."""
 
+import numpy as np
 import pytest
 from PIL import Image
 
-from vision.detector import LeafBox, contained, crop_leaf, iou, load_detector, nms, select_leaves
+from vision.detector import (
+    FILL_RGB,
+    LeafBox,
+    contained,
+    crop_leaf,
+    iou,
+    leaves_to_classify,
+    load_detector,
+    nms,
+)
 from vision.inference import main_leaf
 from vision.schemas import LabelScore, LeafPrediction
 
@@ -25,22 +35,28 @@ def test_nms_keeps_highest_score():
     assert [k.score for k in kept] == [0.9, 0.2]
 
 
-def test_dominant_leaf_means_single_leaf_photo():
-    # a close-up: one box covers most of the image, smaller boxes are parts of the same leaf
-    boxes = [box(0, 0, 90, 90, 0.4), box(10, 10, 40, 40, 0.6), box(50, 50, 80, 80, 0.3)]
-    assert select_leaves(boxes, image_area=100 * 100) == [boxes[0]]
-
-
-def test_group_box_is_dropped():
-    leaves = [box(0, 0, 40, 40), box(50, 0, 90, 40)]
-    group = box(0, 0, 95, 45, 0.9)  # contains both leaves but is not dominant
-    assert select_leaves([group, *leaves], image_area=200 * 200) == leaves
+def test_close_up_or_no_leaf_means_whole_photo():
+    assert leaves_to_classify([], image_area=100 * 100) == []
+    full = LeafBox(0, 0, 100, 100, 0.9, np.ones((100, 100), bool))  # the leaf fills the frame
+    assert leaves_to_classify([full, box(10, 10, 20, 20)], image_area=100 * 100) == []
+    small = [box(0, 0, 40, 40), box(50, 0, 90, 40)]
+    assert leaves_to_classify(small, image_area=100 * 100) == small
 
 
 def test_crop_leaf_adds_margin_inside_image():
     img = Image.new("RGB", (100, 50))
     assert crop_leaf(img, box(10, 10, 50, 40)).size == (44, 32)  # margin 2 px / 1 px
     assert crop_leaf(img, box(0, 0, 100, 50)).size == (100, 50)
+
+
+def test_masked_crop_paints_background_fill():
+    img = Image.new("RGB", (20, 20), (0, 200, 0))
+    mask = np.zeros((10, 10), bool)
+    mask[2:8, 2:8] = True
+    crop = np.asarray(crop_leaf(img, LeafBox(5, 5, 15, 15, 0.9, mask), margin=0.0))
+    assert tuple(crop[5, 5]) == (0, 200, 0)  # leaf pixel kept
+    assert tuple(crop[0, 0]) == FILL_RGB  # outside the mask
+    assert tuple(np.asarray(crop_leaf(img, LeafBox(5, 5, 15, 15, 0.9, mask), fill=None))[0, 0]) == (0, 200, 0)
 
 
 def leaf(label, conf, ood=False):

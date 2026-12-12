@@ -56,6 +56,7 @@ def evaluate(
                 "is_ood": bool(p.is_ood),
                 "top_k": {s.label: round(float(s.score), 4) for s in p.top_k},
                 "leaves": len(p.leaves or []),
+                "also_present": list(getattr(p, "also_present", [])),
                 "outcome": outcome(r.expected, accepted(r.expected, r.accept), p.label),
             }
         )
@@ -83,10 +84,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{len(missing)} images missing in {args.dir / 'images'}: see the README there")
         return 1
 
-    from vision.detector import load_detector
     from vision.inference import VisionPredictor
+    from vision.sam_leaves import load_leaf_finder
 
-    detector = None if args.no_detector else load_detector()
+    detector = None if args.no_detector else load_leaf_finder()
     predictor = VisionPredictor(args.model_dir, detector=detector)
     result = {
         "model_version": predictor.version,

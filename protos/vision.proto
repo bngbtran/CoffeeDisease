@@ -11,7 +11,7 @@ service VisionService {
 message PredictRequest {
   bytes image = 1;            // JPEG / PNG bytes
   bool include_heatmap = 2;
-  bool detect_leaves = 3;     // find each leaf and diagnose it separately (needs the leaf detector model)
+  bool detect_leaves = 3;     // find each leaf and diagnose it separately (needs the leaf segmenter model)
 }
 
 message LabelScore {
@@ -29,6 +29,7 @@ message LeafResult {
   float confidence = 7;
   repeated LabelScore top_k = 8;
   bool is_ood = 9;
+  repeated string also_present = 10;  // other diseases on this leaf (multi-label model)
 }
 
 message PredictResponse {
@@ -41,6 +42,7 @@ message PredictResponse {
   repeated LeafResult leaves = 7;   // empty for a single-leaf photo
   int32 image_width = 8;
   int32 image_height = 9;
+  repeated string also_present = 10;  // other diseases on the main leaf (multi-label model)
 }
 
 message HealthRequest {}

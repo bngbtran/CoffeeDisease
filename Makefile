@@ -68,8 +68,8 @@ proto:  ## Regenerate gRPC stubs from protos/vision.proto
 train:  ## Train the vision model (MLflow -> mlflow.db, artifacts -> models/vision)
 	$(RUN) -m vision.train
 
-export-detector:  ## Export the zero-shot leaf detector (OWLv2) to ONNX + int8 -> models/detector
-	$(RUN) scripts/export_leaf_detector.py
+export-detector:  ## Export the leaf segmenter (YOLO11n-seg .pt, WEIGHTS=...) to ONNX -> models/segmenter
+	$(RUN) scripts/export_leaf_segmenter.py --weights $(WEIGHTS)
 
 benchmark:  ## Latency, abstention and OOD checks of the exported model -> reports/vision/benchmark.json
 	$(RUN) scripts/benchmark_vision.py

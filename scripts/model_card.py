@@ -157,8 +157,12 @@ def main() -> int:
             "",
             f"{field['n']} ảnh chụp ngoài vườn, không thuộc nguồn nào trong train. **Nhãn chưa được chuyên gia xác"
             f" nhận** ({field['labels_confirmed']}/{field['n']} đã xác nhận) và bộ ảnh rất nhỏ, nên chỉ dùng để thấy"
-            " lỗi lớn. Leaf detector: "
-            + ("có" if field["detector"] else "không (cả ảnh được coi là một lá)")
+            " lỗi lớn. Leaf segmenter: "
+            + (
+                "có (từng lá được cắt khỏi nền rồi mới phân loại)"
+                if field["detector"]
+                else "không (cả ảnh được coi là một lá)"
+            )
             + ".",
             "",
             f"Chấm {field['n_scored']} ảnh có nhãn rõ: **đúng {field['correct']}**, từ chối (`unknown`)"
@@ -184,8 +188,10 @@ def main() -> int:
         " Phoma của JMuBEN, còn lá khoẻ đều nằm trên giấy trắng. Vì vậy model trước đây coi *nền vườn ⇒ Phoma*:"
         " trên 11 ảnh thực địa nó đoán sai 6/8 ảnh, phần lớn là Phoma với confidence > 0,9. Bản này train thêm với"
         " bước thay nền (`train.background_swap`, [src/vision/background.py](../src/vision/background.py)): lá"
-        " trên giấy được đưa vào cảnh vườn tổng hợp. Kết quả: sai 3/8, đúng 3/8. Trên lá test chuyển sang nền vườn,"
-        " accuracy tăng từ 33% lên 88% (bộ này dùng cùng cách tạo nền với lúc train nên hơi lạc quan). Vẫn còn sai:"
+        " trên giấy được đưa vào cảnh vườn tổng hợp (sai 3/8, đúng 3/8). Bản hiện tại train thêm với lá cắt khỏi nền"
+        " (`train.leaf_mask`, nền phẳng giống lúc leaf segmenter cắt lá khi serve). Qua segmenter: đúng 5/8, sai 1/8;"
+        " không có segmenter (cả ảnh): đúng 3/8, sai 2/8. Đổi lại, accuracy trên ảnh cận cảnh JMuBEN giảm từ 0,98"
+        " xuống 0,92 so với bản trước (f303eeaf). Vẫn còn sai:"
         " lá khoẻ chụp mặt trên, bóng nước và đốm mắt cua trên cây con bị đoán Phoma. Dữ liệu train gần như không"
         " có mặt trên lá chụp ngoài trời, ngoài ảnh JMuBEN. Cần ảnh thực địa có nhãn (ưu tiên vườn Việt Nam).",
         "- **Precision của đốm mắt cua (cercospora) thấp.** Model hay gán nhầm sang lớp này, có thể vì đây là lớp"
@@ -195,11 +201,15 @@ def main() -> int:
         "- **Số liệu JMuBEN2 chỉ đo trên vài cảnh.** 1.701 ảnh JMuBEN2 thực ra chỉ là 44 cảnh, đã được augment"
         " sẵn. Test có 5 cảnh, val có 8 cảnh. Hầu hết lỗi trên nguồn này đến từ một cảnh, nên accuracy theo nguồn"
         " JMuBEN2 dao động mạnh và không đại diện cho ảnh mới.",
-        "- **Ảnh nhiều lá** được tách bằng leaf detector zero-shot (OWLv2) rồi phân loại từng lá. Bộ phân loại"
-        " chưa từng học lá cắt từ ảnh vườn: trên ảnh thử nghiệm 5 lá, 4 lá bị đánh dấu OOD và 1 lá trông khoẻ bị"
-        " đoán Phoma 99%. Kết quả từng lá vì vậy chỉ để tham khảo cho tới khi có dữ liệu thực địa gán nhãn theo lá.",
-        "- Một lá có thể mắc nhiều bệnh, nhưng model chỉ trả một nhãn chính (`labels_all` trong metadata"
-        " chưa được dùng).",
+        "- **Ảnh nhiều lá**: lá được tìm bằng leaf segmenter YOLO11n-seg (train trên ảnh vườn BRACOT, CC BY 4.0;"
+        " weights tạo bằng Ultralytics, AGPL-3.0), các lá nó bỏ sót được SAM 2.1 tiny (Apache-2.0) tách thêm"
+        " (`src/vision/sam_leaves.py`, ~10–20 s/ảnh trên CPU). Mỗi lá được cắt khỏi nền rồi phân loại riêng và"
+        " luôn nhận nhãn khả năng cao nhất; khoảng 2/3 số lá tìm được khác ảnh train (OOD) hoặc dưới ngưỡng tin"
+        " cậy, các lá này được đánh dấu *chưa chắc*. Kết quả từng lá chỉ để tham khảo cho tới khi có dữ liệu thực"
+        " địa gán nhãn theo lá.",
+        "- Một lá có thể mắc nhiều bệnh, nhưng model này (head softmax) chỉ trả một nhãn chính. Đã thử head"
+        " multi-label (`--multilabel`, học theo `labels_all`): tìm đủ cả hai bệnh trên 50% lá có hai bệnh, nhưng"
+        " quá tự tin khi chạy không có segmenter (sai 4/8 ảnh thực địa) nên chưa dùng.",
         "- Phát hiện OOD bằng energy score chỉ là heuristic. Ảnh lá cây khác có thể vẫn bị gắn một bệnh"
         " với độ tin cậy cao.",
         "- Heatmap là CAM (lớp cuối) nên chỉ cho biết vùng ảnh ảnh hưởng tới dự đoán. Nó không phải"

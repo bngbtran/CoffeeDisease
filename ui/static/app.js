@@ -172,11 +172,14 @@ function addError(message) {
 // ------------------------------------------------------------------ diagnose
 const SVG_NS = "http://www.w3.org/2000/svg";
 function leafStatus(l) {
-  if (l.is_ood || l.label === "unknown") return "unknown";
+  if (l.label === "unknown") return "unknown";
   return l.label === "healthy" ? "healthy" : "disease";
 }
+// is_ood on a leaf = it looks unlike the training photos: the label is a best guess, shown as such
 function leafText(l) {
-  return leafStatus(l) === "unknown" ? "Chưa rõ" : (LABEL_VI[l.label] || l.label_vi);
+  if (leafStatus(l) === "unknown") return "Chưa rõ";
+  const name = (LABEL_VI[l.label] || l.label_vi) + (l.also_present || []).map((d) => ` + ${LABEL_VI[d] || d}`).join("");
+  return l.is_ood ? `${name} (chưa chắc)` : name;
 }
 
 // Per-leaf view: numbered boxes on the uploaded image + one row per leaf. Selecting a leaf shows its details.
@@ -243,7 +246,9 @@ function showMain(p, modelVersion, heatmapPng, leafIdx) {
   const prefix = leafIdx === null ? "" : `Lá ${leafIdx + 1}: `;
   label.textContent = prefix + (p.label === "unknown"
     ? (p.is_ood ? (leafIdx === null ? "Chưa chẩn đoán được ảnh này" : "Chưa chẩn đoán được") : "Chưa chắc chắn")
-    : (LABEL_VI[p.label] || p.label_vi));
+    : (LABEL_VI[p.label] || p.label_vi))
+    // multi-label model: other diseases seen on the same leaf
+    + (p.label === "unknown" ? "" : (p.also_present || []).map((d) => ` + ${LABEL_VI[d] || d}`).join(""));
   $("ood-note").hidden = !p.is_ood;
   label.className = `label ${p.label}`;
   $("bar-fill").style.width = `${Math.round(p.confidence * 100)}%`;

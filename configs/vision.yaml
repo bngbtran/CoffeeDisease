@@ -24,6 +24,9 @@ train:
   color_jitter: 0.4            # giảm shortcut màu sắc (EDA §7)
   background_swap: 0.5         # xác suất đưa ảnh nguyên lá trên giấy vào cảnh vườn tổng hợp (src/vision/background.py).
                                # Không có bước này, model coi "nền vườn" là phoma (datasets/field_test). 0 = tắt
+  leaf_mask: 0.0               # xác suất cho ảnh nguyên lá trên giấy được cắt khỏi nền (nền phẳng FILL_RGB, giống leaf segmenter
+                               # lúc serve). Cần cache: python -m vision.leaf_masks. val/test khi đó luôn dùng ảnh đã cắt. 0 = tắt
+  multilabel: false            # true = mỗi lớp một sigmoid, học theo labels_all (một lá có thể mang hai bệnh)
 
 serving:
   model_dir: models/vision     # model.onnx + model_meta.json (Git LFS). Train --limit ghi vào models/smoke
