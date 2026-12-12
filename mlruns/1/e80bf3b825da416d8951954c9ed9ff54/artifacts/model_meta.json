@@ -1,0 +1,465 @@
+{
+  "model_version": "efficientnet_b0-20261209-e80bf3b8",
+  "arch": "efficientnet_b0",
+  "labels": [
+    "healthy",
+    "rust",
+    "miner",
+    "phoma",
+    "cercospora"
+  ],
+  "image_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "head": "multilabel",
+  "leaf_mask": 0.5,
+  "temperature": 0.3,
+  "ood_energy_threshold": -0.5267255902290344,
+  "confidence_threshold": 0.6,
+  "best_epoch": 2,
+  "mlflow_run_id": "e80bf3b825da416d8951954c9ed9ff54",
+  "train": {
+    "accuracy": 0.4375,
+    "macro_f1": 0.3520889962750428,
+    "per_class": {
+      "healthy": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 7
+      },
+      "rust": {
+        "precision": 0.2,
+        "recall": 0.23076923076923078,
+        "f1": 0.21428571428571427,
+        "support": 13
+      },
+      "miner": {
+        "precision": 0.6153846153846154,
+        "recall": 0.4,
+        "f1": 0.4848484848484849,
+        "support": 20
+      },
+      "phoma": {
+        "precision": 0.5555555555555556,
+        "recall": 0.9375,
+        "f1": 0.6976744186046512,
+        "support": 16
+      },
+      "cercospora": {
+        "precision": 0.6666666666666666,
+        "recall": 0.25,
+        "f1": 0.36363636363636365,
+        "support": 8
+      }
+    },
+    "confusion_matrix": [
+      [
+        0,
+        5,
+        0,
+        2,
+        0
+      ],
+      [
+        3,
+        3,
+        3,
+        3,
+        1
+      ],
+      [
+        2,
+        4,
+        8,
+        6,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        15,
+        0
+      ],
+      [
+        0,
+        3,
+        2,
+        1,
+        2
+      ]
+    ],
+    "ece": 0.2332539390772581,
+    "multilabel": {
+      "exact_match": 0.34375,
+      "n_multi": 4,
+      "multi_all_found": 0.75,
+      "f1_per_label": {
+        "healthy": 0.32,
+        "rust": 0.5,
+        "miner": 0.46153846153846156,
+        "phoma": 0.6037735849056604,
+        "cercospora": 0.6
+      }
+    },
+    "by_source": {
+      "bracol": {
+        "n": 19,
+        "accuracy": 0.2631578947368421,
+        "macro_f1": 0.21328671328671328
+      },
+      "cld": {
+        "n": 21,
+        "accuracy": 0.42857142857142855,
+        "macro_f1": 0.2404761904761905
+      },
+      "jmuben": {
+        "n": 12,
+        "accuracy": 0.5,
+        "macro_f1": 0.4867724867724868
+      },
+      "jmuben2": {
+        "n": 12,
+        "accuracy": 0.6666666666666666,
+        "macro_f1": 0.8
+      }
+    },
+    "loss": 1.4423772096633911
+  },
+  "val": {
+    "accuracy": 0.359375,
+    "macro_f1": 0.2882855706385118,
+    "per_class": {
+      "healthy": {
+        "precision": 0.5,
+        "recall": 0.2222222222222222,
+        "f1": 0.30769230769230765,
+        "support": 9
+      },
+      "rust": {
+        "precision": 0.36363636363636365,
+        "recall": 0.5714285714285714,
+        "f1": 0.4444444444444444,
+        "support": 14
+      },
+      "miner": {
+        "precision": 0.3,
+        "recall": 0.125,
+        "f1": 0.17647058823529413,
+        "support": 24
+      },
+      "phoma": {
+        "precision": 0.38461538461538464,
+        "recall": 0.7692307692307693,
+        "f1": 0.5128205128205128,
+        "support": 13
+      },
+      "cercospora": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 4
+      }
+    },
+    "confusion_matrix": [
+      [
+        2,
+        5,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        8,
+        3,
+        3,
+        0
+      ],
+      [
+        2,
+        7,
+        3,
+        11,
+        1
+      ],
+      [
+        0,
+        1,
+        2,
+        10,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        2,
+        0
+      ]
+    ],
+    "ece": 0.2994519164785743,
+    "multilabel": {
+      "exact_match": 0.171875,
+      "n_multi": 4,
+      "multi_all_found": 0.0,
+      "f1_per_label": {
+        "healthy": 0.3225806451612903,
+        "rust": 0.5333333333333333,
+        "miner": 0.2564102564102564,
+        "phoma": 0.4444444444444444,
+        "cercospora": 0.0
+      }
+    },
+    "by_source": {
+      "bracol": {
+        "n": 29,
+        "accuracy": 0.3448275862068966,
+        "macro_f1": 0.31196581196581197
+      },
+      "cld": {
+        "n": 17,
+        "accuracy": 0.23529411764705882,
+        "macro_f1": 0.20833333333333331
+      },
+      "jmuben": {
+        "n": 12,
+        "accuracy": 0.5,
+        "macro_f1": 0.404040404040404
+      },
+      "jmuben2": {
+        "n": 6,
+        "accuracy": 0.5,
+        "macro_f1": 0.6666666666666666
+      }
+    },
+    "loss": 1.5135363340377808
+  },
+  "test": {
+    "accuracy": 0.234375,
+    "macro_f1": 0.17378435517970403,
+    "per_class": {
+      "healthy": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 12
+      },
+      "rust": {
+        "precision": 0.15151515151515152,
+        "recall": 0.5,
+        "f1": 0.23255813953488375,
+        "support": 10
+      },
+      "miner": {
+        "precision": 0.625,
+        "recall": 0.2,
+        "f1": 0.30303030303030304,
+        "support": 25
+      },
+      "phoma": {
+        "precision": 0.2777777777777778,
+        "recall": 0.4166666666666667,
+        "f1": 0.33333333333333337,
+        "support": 12
+      },
+      "cercospora": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 5
+      }
+    },
+    "confusion_matrix": [
+      [
+        0,
+        10,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        5,
+        0,
+        3,
+        2
+      ],
+      [
+        1,
+        11,
+        5,
+        8,
+        0
+      ],
+      [
+        0,
+        4,
+        3,
+        5,
+        0
+      ],
+      [
+        2,
+        3,
+        0,
+        0,
+        0
+      ]
+    ],
+    "ece": 0.4615320935845375,
+    "multilabel": {
+      "exact_match": 0.15625,
+      "n_multi": 4,
+      "multi_all_found": 0.0,
+      "f1_per_label": {
+        "healthy": 0.4864864864864865,
+        "rust": 0.37735849056603776,
+        "miner": 0.5,
+        "phoma": 0.33962264150943394,
+        "cercospora": 0.0
+      }
+    },
+    "by_source": {
+      "bracol": {
+        "n": 18,
+        "accuracy": 0.2222222222222222,
+        "macro_f1": 0.15272727272727274
+      },
+      "cld": {
+        "n": 26,
+        "accuracy": 0.15384615384615385,
+        "macro_f1": 0.13095238095238096
+      },
+      "jmuben": {
+        "n": 8,
+        "accuracy": 0.25,
+        "macro_f1": 0.1904761904761905
+      },
+      "jmuben2": {
+        "n": 12,
+        "accuracy": 0.4166666666666667,
+        "macro_f1": 0.5882352941176471
+      }
+    },
+    "ece_uncalibrated": 0.3292404115200043,
+    "unmasked": {
+      "accuracy": 0.265625,
+      "macro_f1": 0.1869889040887673,
+      "per_class": {
+        "healthy": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 12
+        },
+        "rust": {
+          "precision": 0.17647058823529413,
+          "recall": 0.3,
+          "f1": 0.22222222222222224,
+          "support": 10
+        },
+        "miner": {
+          "precision": 0.5555555555555556,
+          "recall": 0.2,
+          "f1": 0.29411764705882354,
+          "support": 25
+        },
+        "phoma": {
+          "precision": 0.2903225806451613,
+          "recall": 0.75,
+          "f1": 0.4186046511627908,
+          "support": 12
+        },
+        "cercospora": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          6,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          3,
+          1,
+          4,
+          2
+        ],
+        [
+          1,
+          6,
+          5,
+          11,
+          2
+        ],
+        [
+          0,
+          0,
+          3,
+          9,
+          0
+        ],
+        [
+          2,
+          2,
+          0,
+          1,
+          0
+        ]
+      ],
+      "ece": 0.37610818399116397,
+      "multilabel": {
+        "exact_match": 0.21875,
+        "n_multi": 4,
+        "multi_all_found": 0.0,
+        "f1_per_label": {
+          "healthy": 0.36363636363636365,
+          "rust": 0.35,
+          "miner": 0.4782608695652174,
+          "phoma": 0.3333333333333333,
+          "cercospora": 0.16666666666666666
+        }
+      },
+      "by_source": {
+        "bracol": {
+          "n": 18,
+          "accuracy": 0.16666666666666666,
+          "macro_f1": 0.12380952380952381
+        },
+        "cld": {
+          "n": 26,
+          "accuracy": 0.2692307692307692,
+          "macro_f1": 0.14
+        },
+        "jmuben": {
+          "n": 8,
+          "accuracy": 0.25,
+          "macro_f1": 0.1904761904761905
+        },
+        "jmuben2": {
+          "n": 12,
+          "accuracy": 0.4166666666666667,
+          "macro_f1": 0.5882352941176471
+        }
+      }
+    },
+    "loss": 1.5421013832092285
+  }
+}
